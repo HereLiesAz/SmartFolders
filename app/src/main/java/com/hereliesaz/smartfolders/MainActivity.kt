@@ -1,30 +1,53 @@
 package com.hereliesaz.smartfolders
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.hereliesaz.smartfolders.data.Graph
+import com.hereliesaz.smartfolders.ui.AreaContent
+import com.hereliesaz.smartfolders.ui.AppCell
+import com.hereliesaz.smartfolders.ui.FolderTheme
+import com.hereliesaz.smartfolders.core.FolderItem
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { TemplateApp() }
+        setContent { MaterialTheme(colorScheme = com.hereliesaz.smartfolders.ui.appColorScheme()) { Surface(Modifier.fillMaxSize()) { Home() } } }
     }
-}
 
-@Composable
-private fun TemplateApp() {
-    MaterialTheme {
-        Surface(modifier = Modifier.fillMaxSize()) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("HereLiesAz Android template")
+    @Composable
+    private fun Home() {
+        var version by remember { mutableIntStateOf(0) }
+        var message by remember { mutableStateOf<String?>(null) }
+        val snap = remember(version) { Graph.snapshot(this) }
+        Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("Smart Folders", style = MaterialTheme.typography.headlineMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button({ Graph.newFolder(this@MainActivity); version++ }) { Text("New folder") }
+                OutlinedButton({ Graph.newArea(this@MainActivity); version++ }) { Text("New area") }
+                OutlinedButton({ message = "Backed up: ${Graph.backupLayout(this@MainActivity).name}" }) { Text("Backup") }
+            }
+            message?.let { Text(it, style = MaterialTheme.typography.labelMedium) }
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(snap.folders, key = { it.id }) { f ->
+                    Text("\uD83D\uDCC1 ${f.name}  (${f.items.size})", Modifier.fillMaxWidth().clickable {
+                        startActivity(Intent(this@MainActivity, FolderActivity::class.java).putExtra(FolderActivity.EXTRA_FOLDER_ID, f.id))
+                    }.padding(vertical = 12.dp))
+                }
+                items(snap.areas, key = { it.id }) { a ->
+                    val style = FolderTheme.resolve(a.config.style)
+                    Text(a.name, style = MaterialTheme.typography.titleSmall)
+                    AreaContent(a) { item -> if (item is FolderItem.App) AppCell(item.packageName, style, { runCatching { startActivity(it) } }) }
+                }
             }
         }
     }
