@@ -26,7 +26,7 @@ Backup + reinstall apps         | Copy base+split APKs; install needs user| Copy
 - [x] 5. Home widget face (2x2 icon preview, per-instance folder binding, config activity), FolderActivity (nested nav, add apps, auto-name), MainActivity manager, Graph. Web snapshot rendering worker still TODO (5b)
 - [x] 5b. Web widgets end to end: Add website dialog (fetch, suggest, user ticks), WebWorker snapshots via WorkManager (unmetered, hourly, 15 min floor), Web home widget bound to a chosen web widget
 - [x] 6. Batch uninstall (sequential system confirmations, system/self skipped, result re-verified), APK backup (base+splits, manifest) and PackageInstaller restore
-- [ ] 7. Docs + regression tests kept in step
+- [x] 7. Docs (README), lint clean of errors, tests maintained alongside every phase
 
 ## Verification
 

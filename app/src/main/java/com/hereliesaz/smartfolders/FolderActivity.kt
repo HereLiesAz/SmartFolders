@@ -11,7 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.smartfolders.core.*
-import android.net.Uri
+import androidx.core.net.toUri
 import androidx.activity.result.contract.ActivityResultContracts
 import com.hereliesaz.smartfolders.data.ApkBackup
 import com.hereliesaz.smartfolders.data.ApkInstaller
@@ -29,7 +29,7 @@ class FolderActivity : ComponentActivity() {
     private fun isInstalled(pkg: String) = runCatching { packageManager.getPackageInfo(pkg, 0) }.isSuccess
 
     private fun launchUninstall(pkg: String) = uninstall.launch(
-        Intent(Intent.ACTION_DELETE, Uri.parse("package:$pkg")).putExtra(Intent.EXTRA_RETURN_RESULT, true),
+        Intent(Intent.ACTION_DELETE, "package:$pkg".toUri()).putExtra(Intent.EXTRA_RETURN_RESULT, true),
     )
 
     private fun startUninstall(pkgs: List<String>) {
