@@ -1,0 +1,42 @@
+# Smart Folder Widget
+
+## Platform constraints (decided; drive the design)
+
+~~~
+Requirement                     | Android reality                         | Design
+--------------------------------|-----------------------------------------|---------------------------------------------
+Widget that is a folder         | AppWidget = RemoteViews, no nesting     | Home widget = folder face; tap opens FolderActivity (Compose)
+Hold widgets                    | Only an AppWidgetHost can                | FolderActivity hosts an AppWidgetHost
+Hold shortcuts                  | LauncherApps pinned shortcuts           | Receive pin requests, store ShortcutInfo ids
+Launcher's own app drawer       | No third-party API                      | In-app multi-select picker over launcher-activity query
+Match launcher folder style     | No API                                  | Default = Material You dynamic colors (Pixel Launcher source); overridable
+Batch uninstall                 | Silent uninstall impossible             | Queue ACTION_DELETE per app, one user confirm each
+Backup + reinstall apps         | Copy base+split APKs; install needs user| Copy to app storage; PackageInstaller session
+~~~
+
+## Phases
+
+- [x] 0. Rename template -> com.hereliesaz.smartfolders
+- [x] 1. Core (pure Kotlin, JVM-testable): model, paginator, auto-select, auto-name, layout backup JSON, nesting, areas (no pagination; scroll opt-in, default off)
+- [x] 2. Persistence (atomic file store, pruned backups, restore)
+- [ ] 3. Compose UI: folder sheet, pager/scroll, grid, theming, nested navigation
+- [ ] 3b. Areas: non-collapsing screen regions (core done); AreaView composable, placement on home screen host
+- [ ] 4. App picker (multi-select), shortcut + widget hosting
+- [ ] 4b. Web widgets (core done: suggester, PWA manifest, isolation script); WebView host in folder/area, snapshot for home face
+- [ ] 5. AppWidget provider (folder face; web widgets = snapshot ImageView via WorkManager, tap opens live WebView). DECIDED: stays a widget, not a launcher; SnapshotPolicy core done
+- [ ] 6. Batch uninstall, APK backup/restore
+- [ ] 7. Docs + regression tests kept in step
+
+## Verification
+
+Local Android SDK 37.2 + Gradle 9.9.4 build and run all unit tests; UI/widget phases verified by compile + unit tests, not on-device.
+
+## Web widgets (feature 2) constraints
+
+- Home AppWidgets cannot host a WebView: live content renders inside the folder/area screen; the home face is a periodic snapshot.
+- Selectors are brittle: if none match, the isolation script leaves the full page visible.
+- Suggestions are heuristics; the user's selection is the only thing stored.
+
+## Dependencies (latest stable as of 2026-12-15)
+
+AGP 9.5.3, Kotlin/compose plugin 2.5.0, Compose BOM 2026.12.00, activity-compose 1.13.0, jsoup 1.24.1, org.json 20261213, JUnit 4.13.2.
