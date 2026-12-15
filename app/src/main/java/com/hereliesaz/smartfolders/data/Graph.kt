@@ -18,6 +18,7 @@ object Graph {
         val next = fn(snapshot(c))
         store(c).save(next); cached = next
         FolderWidgetProvider.refreshAll(c.applicationContext)
+        com.hereliesaz.smartfolders.widget.AreaWidgetProvider.refreshAll(c.applicationContext)
     }
 
     fun newFolder(c: Context, name: String = "Folder"): String {

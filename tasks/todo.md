@@ -53,3 +53,4 @@ Searched 2026-12-15: no documented Lawnchair extension API (no ContentProvider, 
 - [x] Add hosted widget (bind + configure flow) and legacy shortcut from folders and areas
 - [x] AreaActivity (full-screen area, fully editable)
 - [x] Root mode (Magisk/KernelSU su): silent uninstall + reinstall, validated commands, fallback to system dialogs. NOT tested on a rooted device.
+- [x] Area home widget (grid RemoteViews, apps/shortcuts/sub-folders; hosted widgets + web stay in the area screen), LaunchActivity trampoline

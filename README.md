@@ -7,6 +7,7 @@ Smart folder widgets for Android, styled after Pixel Launcher folders (and Lawnc
 ~~~
 Folders        Paginated by default (swipe + dots), scroll optional. Rows/columns per page configurable.
 Areas          Literal regions on a screen. Never collapse, no pagination, scroll opt-in (off by default).
+               Home-screen area widget shows apps, shortcuts and sub-folders as a grid.
 Smart          Auto-suggest apps from a folder's contents; auto-name from dominant category.
 Nesting        Folders in folders (max depth 4), cycle-safe.
 Contents       Apps, legacy shortcuts, hosted app widgets, websites/PWAs (whole or chosen elements).
