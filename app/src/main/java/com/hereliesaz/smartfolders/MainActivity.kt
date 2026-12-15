@@ -1,4 +1,4 @@
-package com.hereliesaz.templateapp
+package com.hereliesaz.smartfolders
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity

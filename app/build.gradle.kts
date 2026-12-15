@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "com.hereliesaz.templateapp"
+    namespace = "com.hereliesaz.smartfolders"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.hereliesaz.templateapp"
+        applicationId = "com.hereliesaz.smartfolders"
         minSdk = 28
         targetSdk = 37
         versionCode = 1
@@ -34,4 +34,6 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
     debugImplementation("androidx.compose.ui:ui-tooling")
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
 }
