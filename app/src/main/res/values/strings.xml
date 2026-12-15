@@ -2,4 +2,5 @@
 <resources>
     <string name="app_name">Smart Folders</string>
     <string name="widget_label">Smart Folder</string>
+    <string name="web_widget_label">Smart Folder Web</string>
 </resources>
