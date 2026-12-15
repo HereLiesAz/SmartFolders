@@ -57,6 +57,7 @@ object LayoutBackup {
     private fun item(i: FolderItem): JSONObject = when (i) {
         is FolderItem.App -> JSONObject().put("t", "app").put("pkg", i.packageName)
         is FolderItem.Shortcut -> JSONObject().put("t", "shortcut").put("pkg", i.packageName).put("sid", i.shortcutId)
+            .put("label", i.label).put("uri", i.intentUri ?: JSONObject.NULL)
         is FolderItem.Widget -> JSONObject().put("t", "widget").put("wid", i.appWidgetId).put("r", i.spanRows).put("c", i.spanCols)
         is FolderItem.Web -> JSONObject().put("t", "web").put("wid", i.widgetId).put("url", i.url).put("title", i.title)
             .put("sel", JSONArray(i.selectors)).put("r", i.spanRows).put("c", i.spanCols)
@@ -75,7 +76,8 @@ object LayoutBackup {
 
     private fun item(o: JSONObject): FolderItem = when (val t = o.getString("t")) {
         "app" -> FolderItem.App(o.getString("pkg"))
-        "shortcut" -> FolderItem.Shortcut(o.getString("pkg"), o.getString("sid"))
+        "shortcut" -> FolderItem.Shortcut(o.getString("pkg"), o.getString("sid"), o.optString("label"),
+            if (o.isNull("uri")) null else o.getString("uri"))
         "widget" -> FolderItem.Widget(o.getInt("wid"), o.getInt("r"), o.getInt("c"))
         "web" -> FolderItem.Web(o.getString("wid"), o.getString("url"), o.getString("title"),
             o.getJSONArray("sel").let { a -> (0 until a.length()).map(a::getString) }, o.getInt("r"), o.getInt("c"))

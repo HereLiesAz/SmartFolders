@@ -21,8 +21,8 @@ Backup + reinstall apps         | Copy base+split APKs; install needs user| Copy
 - [x] 2. Persistence (atomic file store, pruned backups, restore)
 - [x] 3. Compose UI: geometry-aware grid placement, pager/scroll FolderContent, AreaContent, launcher-default theme resolution (item cells wired in phase 4)
 - [x] 3b. Areas UI (AreaContent); home-screen placement lands with phase 5
-- [ ] 4. App picker (multi-select), shortcut + widget hosting
-- [ ] 4b. Web widgets (core done: suggester, PWA manifest, isolation script); WebView host in folder/area, snapshot for home face
+- [x] 4. App picker (multi-select, search, auto-suggest), cells (app/shortcut/web/sub-folder/hosted widget), WidgetHost, legacy create-shortcut model. Pinned-shortcut requests are launcher-only, so shortcuts use ACTION_CREATE_SHORTCUT
+- [x] 4b. Web widgets: WebCell with isolation script, http(s)-only navigation, no file access
 - [ ] 5. AppWidget provider (folder face; web widgets = snapshot ImageView via WorkManager, tap opens live WebView). DECIDED: stays a widget, not a launcher; SnapshotPolicy core done
 - [ ] 6. Batch uninstall, APK backup/restore
 - [ ] 7. Docs + regression tests kept in step
