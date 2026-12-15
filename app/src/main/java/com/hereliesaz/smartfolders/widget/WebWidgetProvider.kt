@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
+import androidx.core.content.edit
 import android.content.Intent
 import android.widget.RemoteViews
 import com.hereliesaz.smartfolders.FolderActivity
@@ -52,7 +53,7 @@ data class WebBinding(val folderId: String, val webId: String)
 
 object WebBindings {
     private fun prefs(c: Context) = c.getSharedPreferences("web_bindings", Context.MODE_PRIVATE)
-    fun bind(c: Context, widgetId: Int, b: WebBinding) = prefs(c).edit().putString(widgetId.toString(), "${b.folderId}|${b.webId}").apply()
+    fun bind(c: Context, widgetId: Int, b: WebBinding) = prefs(c).edit { putString(widgetId.toString(), "${b.folderId}|${b.webId}") }
     fun get(c: Context, widgetId: Int): WebBinding? = prefs(c).getString(widgetId.toString(), null)?.split("|")?.takeIf { it.size == 2 }?.let { WebBinding(it[0], it[1]) }
-    fun unbind(c: Context, widgetId: Int) = prefs(c).edit().remove(widgetId.toString()).apply()
+    fun unbind(c: Context, widgetId: Int) = prefs(c).edit { remove(widgetId.toString()) }
 }

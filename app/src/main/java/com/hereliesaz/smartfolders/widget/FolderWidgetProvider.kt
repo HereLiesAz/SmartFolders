@@ -5,6 +5,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
+import androidx.core.content.edit
 import android.content.Intent
 import android.graphics.Canvas
 import android.graphics.Bitmap
@@ -56,7 +57,7 @@ class FolderWidgetProvider : AppWidgetProvider() {
 /** Which folder each placed widget instance shows. */
 object WidgetBindings {
     private fun prefs(c: Context) = c.getSharedPreferences("widget_bindings", Context.MODE_PRIVATE)
-    fun bind(c: Context, widgetId: Int, folderId: String) = prefs(c).edit().putString(widgetId.toString(), folderId).apply()
+    fun bind(c: Context, widgetId: Int, folderId: String) = prefs(c).edit { putString(widgetId.toString(), folderId) }
     fun folderId(c: Context, widgetId: Int): String? = prefs(c).getString(widgetId.toString(), null)
-    fun unbind(c: Context, widgetId: Int) = prefs(c).edit().remove(widgetId.toString()).apply()
+    fun unbind(c: Context, widgetId: Int) = prefs(c).edit { remove(widgetId.toString()) }
 }
