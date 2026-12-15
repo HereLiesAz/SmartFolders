@@ -72,4 +72,13 @@ Not done: writing back into Lawnchair (would need its DB; unsafe), reading its f
 - [x] Daily WorkManager check against GitHub Releases (latest, non-draft, non-prerelease); notification once per release tag; tap opens the release page; manual "Check now"; on/off switch (default on); POST_NOTIFICATIONS requested on Android 13+
 - [x] versionName/versionCode now derive from version.properties (was hardcoded 1.0.0), so release tags compare correctly
 - Updates are announced, not installed: the app does not download or install itself.
-- No release exists yet; until one is published the check reports "up to date". Tag releases as vMAJOR.MINOR.PATCH.
+- No release exists yet; until one is published the check reports "up to date". Central releases are tagged with bare versions such as 0.1.0 (no v prefix); the checker accepts either.
+
+## Central release workflows
+
+- [x] `.github/workflows/android-github-release.yml` and `android-play-release.yml`: thin trigger contracts (the central sync replaces them with trackers). GitHub release on pushes to main touching app/gradle files plus manual; Play is manual only until the app exists in Play Console and its first bundle is uploaded by hand.
+- [x] R8 on for release (isMinifyEnabled, shrinkResources): the central Play workflow requires `mapping.txt`.
+- [x] Verified locally: signed release APK and AAB build with the injected signing properties (`-Pandroid.injected.signing.*`) and a throwaway keystore.
+- [ ] BLOCKED ON CENTRAL: HereLiesAz/workflows#312 registers the contract hashes and profiles. Merge this only after it, otherwise the sync binds the contracts to an inert hand-off.
+- Secrets to set in the target environment (names only, from policy/workflow-policy.json): KEYSTORE_RAW, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD, and for Play PLAY_SERVICE_ACCOUNT_JSON.
+- Releases are tagged with bare versions (0.1.0), not v0.1.0, and grouped per MAJOR.MINOR.PATCH.
