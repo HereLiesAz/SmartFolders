@@ -14,6 +14,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.smartfolders.data.Graph
 import com.hereliesaz.smartfolders.data.RootPrefs
+import com.hereliesaz.smartfolders.data.LawnchairBridge
+import com.hereliesaz.smartfolders.core.LauncherImport
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.hereliesaz.smartfolders.ui.AreaContent
 import com.hereliesaz.smartfolders.ui.AppCell
 import com.hereliesaz.smartfolders.ui.FolderTheme
@@ -44,6 +50,26 @@ class MainActivity : ComponentActivity() {
                     Text("Silent uninstall and reinstall. Falls back to system dialogs if su is not granted.", style = MaterialTheme.typography.labelSmall)
                 }
                 Switch(root, { root = it; RootPrefs.set(this@MainActivity, it) })
+            }
+            val lawn = remember { LawnchairBridge.installed(this@MainActivity) }
+            if (lawn != null) {
+                Text(if (LawnchairBridge.isDefaultLauncher(this@MainActivity)) "Lawnchair is your launcher" else "Lawnchair is installed", style = MaterialTheme.typography.titleSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton({ LawnchairBridge.openSettings(this@MainActivity, lawn) }) { Text("Lawnchair settings") }
+                    OutlinedButton(enabled = root, onClick = {
+                        lifecycleScope.launch {
+                            val r = withContext(Dispatchers.IO) { LawnchairBridge.readFolders(lawn) }
+                            message = when (r) {
+                                is LawnchairBridge.Result.Failed -> r.reason
+                                is LawnchairBridge.Result.Ok -> {
+                                    val add = LauncherImport.fresh(r.folders, Graph.snapshot(this@MainActivity).folders)
+                                    Graph.mutate(this@MainActivity) { it.copy(folders = it.folders + add) }; version++
+                                    "Imported ${add.size} of ${r.folders.size} Lawnchair folders"
+                                }
+                            }
+                        }
+                    }) { Text("Import its folders (root)") }
+                }
             }
             message?.let { Text(it, style = MaterialTheme.typography.labelMedium) }
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {

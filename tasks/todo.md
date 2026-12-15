@@ -44,7 +44,19 @@ AGP 9.5.3, Kotlin/compose plugin 2.5.0, Compose BOM 2026.12.00, activity-compose
 
 ## Lawnchair
 
-Searched 2026-12-15: no documented Lawnchair extension API (no ContentProvider, no folder/widget hook). Smartspacer's launcher SDK and Sesame are the only third-party integrations found. Folder defaults already track Pixel Launcher (Lawnchair's base): Material You surface, 28dp radius. A native tie-in would need an upstream contribution to Lawnchair; not started.
+Read the Lawnchair source (commit 0437e04). Findings:
+
+- `<applicationId>.settings` (LauncherProvider, favorites table incl. folders): exported, READ_SETTINGS is `signatureOrSystem`. Not readable by a normal app.
+- `<applicationId>.grid_control`: needs BIND_WALLPAPER, the GRID_CONTROL permission or a known signer. Not usable.
+- Public hooks: `CREATE_SHORTCUT` ("Lawnchair actions", already appears in our shortcut picker), `app.lawnchair.START_ACTION`, `app.lawnchair.APPLY_ICONS`, `lawnchair://settings/` deep link.
+- Folder style and grid prefs live in a private DataStore; not exposed.
+
+Built:
+- [x] Detect Lawnchair (release/nightly/play/debug), show whether it is the default launcher
+- [x] Open Lawnchair settings via its deep link
+- [x] Root-only, read-only import of Lawnchair's folders (`content query` on the favorites table, parsed and de-duplicated). Parser is unit-tested against realistic output. NOT verified on a device: the exact `content query` output and provider path are taken from the source, not a run.
+
+Not done: writing back into Lawnchair (would need its DB; unsafe), reading its folder style, and an upstream contribution (this session has read-only access to that repo).
 
 ## Follow-ups (done)
 
