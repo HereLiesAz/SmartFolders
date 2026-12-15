@@ -18,7 +18,7 @@ Backup + reinstall apps         | Copy base+split APKs; install needs user| Copy
 
 - [x] 0. Rename template -> com.hereliesaz.smartfolders
 - [x] 1. Core (pure Kotlin, JVM-testable): model, paginator, auto-select, auto-name, layout backup JSON, nesting, areas (no pagination; scroll opt-in, default off)
-- [ ] 2. Persistence (file-backed JSON store), repository
+- [x] 2. Persistence (atomic file store, pruned backups, restore)
 - [ ] 3. Compose UI: folder sheet, pager/scroll, grid, theming, nested navigation
 - [ ] 3b. Areas: non-collapsing screen regions (core done); AreaView composable, placement on home screen host
 - [ ] 4. App picker (multi-select), shortcut + widget hosting
@@ -29,7 +29,7 @@ Backup + reinstall apps         | Copy base+split APKs; install needs user| Copy
 
 ## Verification
 
-No Android SDK in this container: Phase 1 verified via standalone JVM build; Phases 2-7 verified by CI only.
+Local Android SDK 37.2 + Gradle 9.9.4 build and run all unit tests; UI/widget phases verified by compile + unit tests, not on-device.
 
 ## Web widgets (feature 2) constraints
 
