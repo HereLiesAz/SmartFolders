@@ -58,6 +58,8 @@ object LayoutBackup {
         is FolderItem.App -> JSONObject().put("t", "app").put("pkg", i.packageName)
         is FolderItem.Shortcut -> JSONObject().put("t", "shortcut").put("pkg", i.packageName).put("sid", i.shortcutId)
         is FolderItem.Widget -> JSONObject().put("t", "widget").put("wid", i.appWidgetId).put("r", i.spanRows).put("c", i.spanCols)
+        is FolderItem.Web -> JSONObject().put("t", "web").put("wid", i.widgetId).put("url", i.url).put("title", i.title)
+            .put("sel", JSONArray(i.selectors)).put("r", i.spanRows).put("c", i.spanCols)
         is FolderItem.Sub -> JSONObject().put("t", "folder").put("f", folder(i.folder))
     }
 
@@ -75,6 +77,8 @@ object LayoutBackup {
         "app" -> FolderItem.App(o.getString("pkg"))
         "shortcut" -> FolderItem.Shortcut(o.getString("pkg"), o.getString("sid"))
         "widget" -> FolderItem.Widget(o.getInt("wid"), o.getInt("r"), o.getInt("c"))
+        "web" -> FolderItem.Web(o.getString("wid"), o.getString("url"), o.getString("title"),
+            o.getJSONArray("sel").let { a -> (0 until a.length()).map(a::getString) }, o.getInt("r"), o.getInt("c"))
         "folder" -> FolderItem.Sub(folder(o.getJSONObject("f")))
         else -> error("Unknown item type $t")
     }

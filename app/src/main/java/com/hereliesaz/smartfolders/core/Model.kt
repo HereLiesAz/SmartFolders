@@ -13,6 +13,16 @@ sealed interface FolderItem {
     data class App(val packageName: String) : FolderItem { override val id get() = "app:$packageName" }
     data class Shortcut(val packageName: String, val shortcutId: String) : FolderItem { override val id get() = "shortcut:$packageName/$shortcutId" }
     data class Widget(val appWidgetId: Int, val spanRows: Int = 1, val spanCols: Int = 1) : FolderItem { override val id get() = "widget:$appWidgetId" }
+    /** A site or PWA, whole or reduced to user-chosen elements, shown inside a folder or area. */
+    data class Web(
+        val widgetId: String,
+        val url: String,
+        val title: String,
+        val selectors: List<String> = emptyList(), // empty = full site
+        val spanRows: Int = 2,
+        val spanCols: Int = 2,
+    ) : FolderItem { override val id get() = "web:$widgetId" }
+
     data class Sub(val folder: Folder) : FolderItem { override val id get() = "folder:${folder.id}" }
 }
 

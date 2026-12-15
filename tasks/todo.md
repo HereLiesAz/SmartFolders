@@ -22,6 +22,7 @@ Backup + reinstall apps         | Copy base+split APKs; install needs user| Copy
 - [ ] 3. Compose UI: folder sheet, pager/scroll, grid, theming, nested navigation
 - [ ] 3b. Areas: non-collapsing screen regions (core done); AreaView composable, placement on home screen host
 - [ ] 4. App picker (multi-select), shortcut + widget hosting
+- [ ] 4b. Web widgets (core done: suggester, PWA manifest, isolation script); WebView host in folder/area, snapshot for home face
 - [ ] 5. AppWidget provider (folder face)
 - [ ] 6. Batch uninstall, APK backup/restore
 - [ ] 7. Docs + regression tests kept in step
@@ -29,3 +30,13 @@ Backup + reinstall apps         | Copy base+split APKs; install needs user| Copy
 ## Verification
 
 No Android SDK in this container: Phase 1 verified via standalone JVM build; Phases 2-7 verified by CI only.
+
+## Web widgets (feature 2) constraints
+
+- Home AppWidgets cannot host a WebView: live content renders inside the folder/area screen; the home face is a periodic snapshot.
+- Selectors are brittle: if none match, the isolation script leaves the full page visible.
+- Suggestions are heuristics; the user's selection is the only thing stored.
+
+## Dependencies (latest stable as of 2026-12-15)
+
+AGP 9.5.3, Kotlin/compose plugin 2.5.0, Compose BOM 2026.12.00, activity-compose 1.13.0, jsoup 1.24.1, org.json 20261213, JUnit 4.13.2.

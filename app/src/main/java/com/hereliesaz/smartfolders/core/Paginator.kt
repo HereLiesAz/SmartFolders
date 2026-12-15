@@ -23,5 +23,9 @@ object Paginator {
     fun single(items: List<FolderItem>): List<List<FolderItem>> = if (items.isEmpty()) emptyList() else listOf(items)
 
     fun cellsOf(item: FolderItem, rows: Int, columns: Int): Int =
-        if (item is FolderItem.Widget) item.spanRows.coerceIn(1, rows) * item.spanCols.coerceIn(1, columns) else 1
+        when (item) {
+            is FolderItem.Widget -> item.spanRows.coerceIn(1, rows) * item.spanCols.coerceIn(1, columns)
+            is FolderItem.Web -> item.spanRows.coerceIn(1, rows) * item.spanCols.coerceIn(1, columns)
+            else -> 1
+        }
 }
