@@ -19,8 +19,8 @@ Backup + reinstall apps         | Copy base+split APKs; install needs user| Copy
 - [x] 0. Rename template -> com.hereliesaz.smartfolders
 - [x] 1. Core (pure Kotlin, JVM-testable): model, paginator, auto-select, auto-name, layout backup JSON, nesting, areas (no pagination; scroll opt-in, default off)
 - [x] 2. Persistence (atomic file store, pruned backups, restore)
-- [ ] 3. Compose UI: folder sheet, pager/scroll, grid, theming, nested navigation
-- [ ] 3b. Areas: non-collapsing screen regions (core done); AreaView composable, placement on home screen host
+- [x] 3. Compose UI: geometry-aware grid placement, pager/scroll FolderContent, AreaContent, launcher-default theme resolution (item cells wired in phase 4)
+- [x] 3b. Areas UI (AreaContent); home-screen placement lands with phase 5
 - [ ] 4. App picker (multi-select), shortcut + widget hosting
 - [ ] 4b. Web widgets (core done: suggester, PWA manifest, isolation script); WebView host in folder/area, snapshot for home face
 - [ ] 5. AppWidget provider (folder face; web widgets = snapshot ImageView via WorkManager, tap opens live WebView). DECIDED: stays a widget, not a launcher; SnapshotPolicy core done

@@ -1,0 +1,33 @@
+package com.hereliesaz.smartfolders.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.hereliesaz.smartfolders.core.FolderItem
+import com.hereliesaz.smartfolders.core.Placed
+
+/** Draws [placed] on a [columns]-wide grid of square cells filling the available width. */
+@Composable
+fun PlacedGrid(
+    placed: List<Placed>, columns: Int, rows: Int, modifier: Modifier = Modifier,
+    cell: @Composable (FolderItem) -> Unit,
+) {
+    BoxWithConstraints(modifier) {
+        val side: Dp = maxWidth / columns
+        Box(Modifier.size(maxWidth, side * rows)) {
+            placed.forEach { p ->
+                Box(Modifier.offset(side * p.col, side * p.row).size(side * p.colSpan, side * p.rowSpan)) { cell(p.item) }
+            }
+        }
+    }
+}
+
+/** Total height a grid needs, for sizing pagers. */
+fun gridHeight(width: Dp, columns: Int, rows: Int): Dp = (width / columns) * rows
+
