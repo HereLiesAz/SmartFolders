@@ -15,6 +15,8 @@ import androidx.compose.ui.unit.dp
 import com.hereliesaz.smartfolders.data.Graph
 import com.hereliesaz.smartfolders.data.RootPrefs
 import com.hereliesaz.smartfolders.data.LawnchairBridge
+import com.hereliesaz.smartfolders.data.UpdateChecker
+import androidx.activity.result.contract.ActivityResultContracts
 import com.hereliesaz.smartfolders.core.LauncherImport
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
@@ -28,6 +30,9 @@ import com.hereliesaz.smartfolders.core.FolderItem
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            registerForActivityResult(ActivityResultContracts.RequestPermission()) { }.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
         setContent { MaterialTheme(colorScheme = com.hereliesaz.smartfolders.ui.appColorScheme()) { Surface(Modifier.fillMaxSize()) { Home() } } }
     }
 
@@ -51,6 +56,24 @@ class MainActivity : ComponentActivity() {
                 }
                 Switch(root, { root = it; RootPrefs.set(this@MainActivity, it) })
             }
+            var auto by remember { mutableStateOf(UpdateChecker.autoEnabled(this@MainActivity)) }
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Check for updates daily", style = MaterialTheme.typography.titleSmall)
+                    Text("Version ${UpdateChecker.currentVersion(this@MainActivity)}. Leaves a notification when a newer release exists.", style = MaterialTheme.typography.labelSmall)
+                }
+                Switch(auto, { auto = it; UpdateChecker.setAuto(this@MainActivity, it) })
+            }
+            OutlinedButton({
+                lifecycleScope.launch {
+                    message = "Checking…"
+                    message = when (val o = withContext(Dispatchers.IO) { UpdateChecker.check(this@MainActivity) }) {
+                        UpdateChecker.Outcome.UpToDate -> "You're up to date"
+                        is UpdateChecker.Outcome.Failed -> "Update check failed: ${o.reason}"
+                        is UpdateChecker.Outcome.Available -> { UpdateChecker.notifyIfNew(this@MainActivity, o.release); "${o.release.tag} is available" }
+                    }
+                }
+            }) { Text("Check now") }
             val lawn = remember { LawnchairBridge.installed(this@MainActivity) }
             if (lawn != null) {
                 Text(if (LawnchairBridge.isDefaultLauncher(this@MainActivity)) "Lawnchair is your launcher" else "Lawnchair is installed", style = MaterialTheme.typography.titleSmall)
