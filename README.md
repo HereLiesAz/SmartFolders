@@ -16,6 +16,7 @@ Style          Material You defaults matching the launcher; override colors, rad
 Batch ops      Uninstall all contained apps (one system confirmation each), APK backup + reinstall.
 Lawnchair      Detect, open settings, import its folders (root, read-only).
 Updates        Daily check of GitHub Releases; notification when a newer release exists.
+Releases       Built, signed and published by HereLiesAz/workflows (GitHub Release APK; Play AAB on manual dispatch).
 Root mode      Optional Magisk/KernelSU su: silent uninstall and reinstall; falls back to system dialogs.
 Backup         Versioned JSON layout backups with pruning and restore.
 Web widgets    Home face = periodic snapshot image; live WebView inside the folder or area.
