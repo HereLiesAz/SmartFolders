@@ -24,7 +24,7 @@ Backup + reinstall apps         | Copy base+split APKs; install needs user| Copy
 - [x] 4. App picker (multi-select, search, auto-suggest), cells (app/shortcut/web/sub-folder/hosted widget), WidgetHost, legacy create-shortcut model. Pinned-shortcut requests are launcher-only, so shortcuts use ACTION_CREATE_SHORTCUT
 - [x] 4b. Web widgets: WebCell with isolation script, http(s)-only navigation, no file access
 - [x] 5. Home widget face (2x2 icon preview, per-instance folder binding, config activity), FolderActivity (nested nav, add apps, auto-name), MainActivity manager, Graph. Web snapshot rendering worker still TODO (5b)
-- [ ] 5b. Web snapshot worker (SnapshotPolicy + WorkManager + headless WebView)
+- [x] 5b. Web widgets end to end: Add website dialog (fetch, suggest, user ticks), WebWorker snapshots via WorkManager (unmetered, hourly, 15 min floor), Web home widget bound to a chosen web widget
 - [x] 6. Batch uninstall (sequential system confirmations, system/self skipped, result re-verified), APK backup (base+splits, manifest) and PackageInstaller restore
 - [ ] 7. Docs + regression tests kept in step
 

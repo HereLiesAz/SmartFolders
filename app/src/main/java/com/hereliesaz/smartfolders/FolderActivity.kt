@@ -63,6 +63,7 @@ class FolderActivity : ComponentActivity() {
         var version by remember { mutableIntStateOf(0) }
         var picking by remember { mutableStateOf(false) }
         var confirmUninstall by remember { mutableStateOf(false) }
+        var addingWeb by remember { mutableStateOf(false) }
         var note by remember { mutableStateOf<String?>(null) }
         val folder = remember(trail, version) { FolderTree.find(Graph.snapshot(this).folders, trail.last()) }
         val apps = remember { AppRepository(this).launchable() }
@@ -74,6 +75,7 @@ class FolderActivity : ComponentActivity() {
             AppPicker(apps, current, onDone = { Graph.addApps(this, folder.id, it); version++; picking = false }, onCancel = { picking = false })
             return
         }
+        if (addingWeb) WebWidgetDialog(onAdd = { Graph.addWeb(this, folder.id, it); version++; addingWeb = false }, onDismiss = { addingWeb = false })
         if (confirmUninstall) AlertDialog(
             onDismissRequest = { confirmUninstall = false },
             title = { Text("Uninstall ${Nesting.allPackages(folder).size} apps?") },
@@ -107,6 +109,7 @@ class FolderActivity : ComponentActivity() {
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button({ picking = true }) { Text("Add apps") }
+                OutlinedButton({ addingWeb = true }) { Text("Add website") }
                 OutlinedButton({ Graph.newSubFolder(this@FolderActivity, folder.id); version++ }) { Text("New folder") }
                 OutlinedButton({
                     val name = AutoNamer.name(folder.items.filterIsInstance<FolderItem.App>().mapNotNull { a -> apps.firstOrNull { it.packageName == a.packageName } })

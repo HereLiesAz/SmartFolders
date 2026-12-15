@@ -1,0 +1,82 @@
+package com.hereliesaz.smartfolders.web
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.View
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.core.graphics.createBitmap
+import androidx.work.*
+import com.hereliesaz.smartfolders.core.*
+import com.hereliesaz.smartfolders.core.web.SnapshotPolicy
+import com.hereliesaz.smartfolders.core.web.WebWidgets
+import com.hereliesaz.smartfolders.data.Graph
+import com.hereliesaz.smartfolders.widget.WebWidgetProvider
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
+
+/** Re-renders stale web widgets into snapshot images for the home-screen face. */
+class SnapshotWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
+    override suspend fun doWork(): Result {
+        val store = store(applicationContext)
+        val policy = SnapshotPolicy()
+        val now = System.currentTimeMillis()
+        val items = Graph.snapshot(applicationContext).let { s -> s.folders.flatMap(::webItems) + s.areas.flatMap { it.items.filterIsInstance<FolderItem.Web>() + it.items.filterIsInstance<FolderItem.Sub>().flatMap { sub -> webItems(sub.folder) } } }
+            .distinctBy { it.widgetId }
+        var failed = false
+        for (w in items.filter { policy.isStale(store.lastRendered(it.widgetId), now) }) {
+            runCatching { store.save(w.widgetId, render(applicationContext, w)) }.onFailure { failed = true }
+        }
+        WebWidgetProvider.refreshAll(applicationContext)
+        return if (failed) Result.retry() else Result.success()
+    }
+
+    private fun webItems(f: Folder): List<FolderItem.Web> =
+        f.items.flatMap { if (it is FolderItem.Web) listOf(it) else if (it is FolderItem.Sub) webItems(it.folder) else emptyList() }
+
+    companion object {
+        const val SIZE = 720
+        fun store(c: Context) = SnapshotStore(File(c.filesDir, "snapshots"))
+
+        fun schedule(c: Context) {
+            val policy = SnapshotPolicy()
+            val req = PeriodicWorkRequestBuilder<SnapshotWorker>(policy.effectiveIntervalMinutes, TimeUnit.MINUTES)
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(if (policy.unmeteredOnly) NetworkType.UNMETERED else NetworkType.CONNECTED).build())
+                .build()
+            WorkManager.getInstance(c).enqueueUniquePeriodicWork("web-snapshots", ExistingPeriodicWorkPolicy.KEEP, req)
+        }
+
+        fun renderNow(c: Context) = WorkManager.getInstance(c).enqueue(OneTimeWorkRequestBuilder<SnapshotWorker>().build())
+
+        @SuppressLint("SetJavaScriptEnabled")
+        private suspend fun render(c: Context, w: FolderItem.Web): Bitmap = withContext(Dispatchers.Main) {
+            val script = WebWidgets.isolationScript(w.selectors)
+            val view = WebView(c)
+            view.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
+            view.settings.javaScriptEnabled = script.isNotEmpty()
+            view.settings.allowFileAccess = false
+            suspendCancellableCoroutine { k ->
+                view.webViewClient = object : WebViewClient() {
+                    override fun onPageFinished(v: WebView, url: String?) {
+                        if (script.isNotEmpty()) v.evaluateJavascript(script, null)
+                        if (k.isActive) k.resume(Unit)
+                    }
+                }
+                k.invokeOnCancellation { view.destroy() }
+                view.layout(0, 0, SIZE, SIZE)
+                view.loadUrl(w.url)
+            }
+            delay(800) // let the isolation script and layout settle
+            view.measure(View.MeasureSpec.makeMeasureSpec(SIZE, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(SIZE, View.MeasureSpec.EXACTLY))
+            view.layout(0, 0, SIZE, SIZE)
+            createBitmap(SIZE, SIZE).also { view.draw(Canvas(it)); view.destroy() }
+        }
+    }
+}

@@ -43,6 +43,11 @@ object Graph {
         mutate(c) { s -> s.copy(folders = FolderTree.update(s.folders, folderId) { FolderTree.addApps(it, pkgs, infos::get) }) }
     }
 
+    fun addWeb(c: Context, folderId: String, w: FolderItem.Web) {
+        mutate(c) { s -> s.copy(folders = FolderTree.update(s.folders, folderId) { it.copy(items = it.items + w) }) }
+        com.hereliesaz.smartfolders.web.SnapshotWorker.renderNow(c.applicationContext)
+    }
+
     fun updateFolder(c: Context, id: String, fn: (Folder) -> Folder) =
         mutate(c) { s -> s.copy(folders = FolderTree.update(s.folders, id, fn)) }
 
