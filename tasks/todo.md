@@ -25,7 +25,7 @@ Backup + reinstall apps         | Copy base+split APKs; install needs user| Copy
 - [x] 4b. Web widgets: WebCell with isolation script, http(s)-only navigation, no file access
 - [x] 5. Home widget face (2x2 icon preview, per-instance folder binding, config activity), FolderActivity (nested nav, add apps, auto-name), MainActivity manager, Graph. Web snapshot rendering worker still TODO (5b)
 - [ ] 5b. Web snapshot worker (SnapshotPolicy + WorkManager + headless WebView)
-- [ ] 6. Batch uninstall, APK backup/restore
+- [x] 6. Batch uninstall (sequential system confirmations, system/self skipped, result re-verified), APK backup (base+splits, manifest) and PackageInstaller restore
 - [ ] 7. Docs + regression tests kept in step
 
 ## Verification
@@ -41,3 +41,7 @@ Local Android SDK 37.2 + Gradle 9.9.4 build and run all unit tests; UI/widget ph
 ## Dependencies (latest stable as of 2026-12-15)
 
 AGP 9.5.3, Kotlin/compose plugin 2.5.0, Compose BOM 2026.12.00, activity-compose 1.13.0, jsoup 1.24.1, org.json 20261213, JUnit 4.13.2.
+
+## Lawnchair
+
+Searched 2026-12-15: no documented Lawnchair extension API (no ContentProvider, no folder/widget hook). Smartspacer's launcher SDK and Sesame are the only third-party integrations found. Folder defaults already track Pixel Launcher (Lawnchair's base): Material You surface, 28dp radius. A native tie-in would need an upstream contribution to Lawnchair; not started.
