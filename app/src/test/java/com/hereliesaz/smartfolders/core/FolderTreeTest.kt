@@ -37,3 +37,16 @@ class ItemEditTest {
         assertEquals(2 to 3, Spans.forWidget(250, 110, 2, 3))
     }
 }
+
+class HomeItemsTest {
+    private fun apps(n: Int) = (1..n).map { FolderItem.App("p$it") }
+    @Test fun filtersUnsupportedKinds() {
+        val a = Area("a", "A", listOf(FolderItem.App("x"), FolderItem.Widget(1), FolderItem.Web("w", "https://x", "X"), FolderItem.Sub(Folder("f", "F"))), AreaConfig(4, 4))
+        assertEquals(listOf("app:x", "folder:f"), HomeItems.visible(a).map { it.id })
+    }
+    @Test fun honorsClipUnlessScrollable() {
+        assertEquals(4, HomeItems.visible(Area("a", "A", apps(9), AreaConfig(2, 2))).size)
+        assertEquals(9, HomeItems.visible(Area("a", "A", apps(9), AreaConfig(2, 2, scrollable = true))).size)
+    }
+    @Test fun columnsVariantClamped() { assertEquals(1, HomeItems.columnsVariant(0)); assertEquals(6, HomeItems.columnsVariant(12)); assertEquals(3, HomeItems.columnsVariant(3)) }
+}
