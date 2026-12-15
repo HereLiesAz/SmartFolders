@@ -45,3 +45,11 @@ AGP 9.5.3, Kotlin/compose plugin 2.5.0, Compose BOM 2026.12.00, activity-compose
 ## Lawnchair
 
 Searched 2026-12-15: no documented Lawnchair extension API (no ContentProvider, no folder/widget hook). Smartspacer's launcher SDK and Sesame are the only third-party integrations found. Folder defaults already track Pixel Launcher (Lawnchair's base): Material You surface, 28dp radius. A native tie-in would need an upstream contribution to Lawnchair; not started.
+
+## Follow-ups (done)
+
+- [x] Folder/area settings UI (rows, columns, paging/scroll, colors, radius, icon size, labels, auto-name)
+- [x] Edit mode with per-item remove; delete folder/area
+- [x] Add hosted widget (bind + configure flow) and legacy shortcut from folders and areas
+- [x] AreaActivity (full-screen area, fully editable)
+- [x] Root mode (Magisk/KernelSU su): silent uninstall + reinstall, validated commands, fallback to system dialogs. NOT tested on a rooted device.

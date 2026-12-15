@@ -16,13 +16,21 @@ import com.hereliesaz.smartfolders.core.Placed
 @Composable
 fun PlacedGrid(
     placed: List<Placed>, columns: Int, rows: Int, modifier: Modifier = Modifier,
+    onRemove: ((FolderItem) -> Unit)? = null,
     cell: @Composable (FolderItem) -> Unit,
 ) {
     BoxWithConstraints(modifier) {
         val side: Dp = maxWidth / columns
         Box(Modifier.size(maxWidth, side * rows)) {
             placed.forEach { p ->
-                Box(Modifier.offset(side * p.col, side * p.row).size(side * p.colSpan, side * p.rowSpan)) { cell(p.item) }
+                Box(Modifier.offset(side * p.col, side * p.row).size(side * p.colSpan, side * p.rowSpan)) {
+                    cell(p.item)
+                    if (onRemove != null) {
+                        androidx.compose.material3.FilledTonalIconButton({ onRemove(p.item) }, Modifier.align(androidx.compose.ui.Alignment.TopEnd).size(28.dp)) {
+                            androidx.compose.material3.Text("\u2715", style = androidx.compose.material3.MaterialTheme.typography.labelSmall)
+                        }
+                    }
+                }
             }
         }
     }

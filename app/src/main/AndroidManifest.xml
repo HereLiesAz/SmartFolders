@@ -31,6 +31,10 @@
             android:exported="false" />
 
         <activity
+            android:name=".AreaActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".widget.FolderWidgetConfigActivity"
             android:exported="true">
             <intent-filter>

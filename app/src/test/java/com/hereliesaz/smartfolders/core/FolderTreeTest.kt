@@ -22,3 +22,18 @@ class FolderTreeTest {
         assertEquals("Mine", manual.name)
     }
 }
+
+class ItemEditTest {
+    private val root = listOf(Folder("r", "R", false, listOf(FolderItem.App("a"), FolderItem.Sub(Folder("k", "K")))))
+    @Test fun removeItemById() { assertEquals(1, FolderTree.find(FolderTree.removeItem(root, "r", "app:a"), "r")!!.items.size) }
+    @Test fun addItemIsIdempotentAndNested() {
+        val w = FolderItem.Widget(5)
+        val once = FolderTree.addItem(root, "k", w)
+        assertEquals(1, FolderTree.find(once, "k")!!.items.size)
+        assertEquals(1, FolderTree.find(FolderTree.addItem(once, "k", w), "k")!!.items.size)
+    }
+    @Test fun spansFromDp() {
+        assertEquals(1, Spans.cells(40)); assertEquals(2, Spans.cells(110)); assertEquals(4, Spans.cells(250))
+        assertEquals(2 to 3, Spans.forWidget(250, 110, 2, 3))
+    }
+}

@@ -13,6 +13,7 @@ Contents       Apps, legacy shortcuts, hosted app widgets, websites/PWAs (whole 
 Picker         Multi-select with search and "add suggested".
 Style          Material You defaults matching the launcher; override colors, radius, icon scale, labels.
 Batch ops      Uninstall all contained apps (one system confirmation each), APK backup + reinstall.
+Root mode      Optional Magisk/KernelSU su: silent uninstall and reinstall; falls back to system dialogs.
 Backup         Versioned JSON layout backups with pruning and restore.
 Web widgets    Home face = periodic snapshot image; live WebView inside the folder or area.
 ~~~
