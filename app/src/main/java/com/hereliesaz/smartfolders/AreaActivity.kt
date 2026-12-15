@@ -1,0 +1,105 @@
+package com.hereliesaz.smartfolders
+
+import android.content.ComponentName
+import android.content.Intent
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.hereliesaz.smartfolders.core.*
+import com.hereliesaz.smartfolders.data.*
+import com.hereliesaz.smartfolders.ui.*
+
+/** An area on its own screen: never collapses, no pages; scroll only if enabled. Fully editable. */
+class AreaActivity : ComponentActivity() {
+    private lateinit var widgetHost: WidgetHost
+    private lateinit var adders: ItemAdders
+    private var version by mutableIntStateOf(0)
+    private var areaId = ""
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        areaId = intent.getStringExtra(EXTRA_AREA_ID) ?: run { finish(); return }
+        widgetHost = WidgetHost(this)
+        adders = ItemAdders(this, widgetHost) { Graph.addAreaItems(this, areaId, listOf(it)); version++ }
+        setContent { MaterialTheme(colorScheme = appColorScheme()) { Surface(Modifier.fillMaxSize()) { AreaScreen() } } }
+    }
+
+    override fun onStart() { super.onStart(); widgetHost.start() }
+    override fun onStop() { widgetHost.stop(); super.onStop() }
+
+    @OptIn(ExperimentalLayoutApi::class)
+    @Composable
+    private fun AreaScreen() {
+        var picking by remember { mutableStateOf(false) }
+        var addingWeb by remember { mutableStateOf(false) }
+        var settings by remember { mutableStateOf(false) }
+        var editing by remember { mutableStateOf(false) }
+        var widgetList by remember { mutableStateOf(false) }
+        var shortcutList by remember { mutableStateOf(false) }
+        var deleteAsk by remember { mutableStateOf(false) }
+        val v = version
+        val area = remember(v) { Graph.snapshot(this).areas.firstOrNull { it.id == areaId } }
+        val apps = remember { AppRepository(this).launchable() }
+        if (area == null) { finish(); return }
+
+        if (picking) {
+            val current = area.items.filterIsInstance<FolderItem.App>().mapNotNull { a -> apps.firstOrNull { it.packageName == a.packageName } }
+            AppPicker(apps, current, onDone = { pkgs -> Graph.addAreaItems(this, areaId, pkgs.map { FolderItem.App(it) }); version++; picking = false }, onCancel = { picking = false })
+            return
+        }
+        if (addingWeb) WebWidgetDialog(onAdd = { Graph.addAreaItems(this, areaId, listOf(it)); com.hereliesaz.smartfolders.web.SnapshotWorker.renderNow(this); version++; addingWeb = false }, onDismiss = { addingWeb = false })
+        if (settings) AreaSettingsDialog(area, onSave = { n -> Graph.updateArea(this, areaId) { n }; version++; settings = false }, onDismiss = { settings = false })
+        if (widgetList) {
+            val providers = remember { widgetHost.providers().sortedBy { it.loadLabel(packageManager).lowercase() } }
+            ChoiceDialog("Add widget", providers, { it.loadLabel(packageManager) }, onPick = { widgetList = false; adders.addWidget(it) }, onDismiss = { widgetList = false })
+        }
+        if (shortcutList) {
+            val creators = remember { packageManager.queryIntentActivities(Intent(Intent.ACTION_CREATE_SHORTCUT), 0) }
+            ChoiceDialog("Add shortcut", creators, { it.loadLabel(packageManager).toString() + "  ·  " + it.activityInfo.packageName }, onPick = {
+                shortcutList = false; adders.addShortcut(ComponentName(it.activityInfo.packageName, it.activityInfo.name))
+            }, onDismiss = { shortcutList = false })
+        }
+        if (deleteAsk) AlertDialog(
+            onDismissRequest = { deleteAsk = false }, title = { Text("Delete \"${area.name}\"?") },
+            text = { Text("Removes the area. Apps stay installed.") },
+            confirmButton = { TextButton({ deleteAsk = false; Graph.removeArea(this, areaId); finish() }) { Text("Delete") } },
+            dismissButton = { TextButton({ deleteAsk = false }) { Text("Cancel") } },
+        )
+
+        val style = FolderTheme.resolve(area.config.style)
+        val hidden = AreaLayout.view(area).hidden
+        Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text(area.name, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+                TextButton({ editing = !editing }) { Text(if (editing) "Done" else "Edit") }
+                TextButton({ settings = true }) { Text("Settings") }
+            }
+            AreaContent(area, onRemove = if (editing) ({ Graph.removeAreaItem(this@AreaActivity, areaId, it.id); version++ }) else null) { item ->
+                when (item) {
+                    is FolderItem.App -> AppCell(item.packageName, style, { runCatching { startActivity(it) } })
+                    is FolderItem.Shortcut -> ShortcutCell(item, style, { runCatching { startActivity(it) } })
+                    is FolderItem.Web -> WebCell(item)
+                    is FolderItem.Widget -> HostedWidgetCell(item.appWidgetId, widgetHost)
+                    is FolderItem.Sub -> SubFolderCell(item.folder.name, style) {
+                        startActivity(Intent(this@AreaActivity, FolderActivity::class.java).putExtra(FolderActivity.EXTRA_FOLDER_ID, item.folder.id))
+                    }
+                }
+            }
+            if (hidden > 0) Text("$hidden more not shown: enable scrolling or add rows in Settings", style = MaterialTheme.typography.labelMedium)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Button({ picking = true }) { Text("Add apps") }
+                OutlinedButton({ addingWeb = true }) { Text("Add website") }
+                OutlinedButton({ widgetList = true }) { Text("Add widget") }
+                OutlinedButton({ shortcutList = true }) { Text("Add shortcut") }
+                TextButton({ deleteAsk = true }) { Text("Delete area") }
+            }
+        }
+    }
+
+    companion object { const val EXTRA_AREA_ID = "area_id" }
+}

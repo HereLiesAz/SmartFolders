@@ -24,4 +24,10 @@ object FolderTree {
         val next = f.copy(items = f.items + pkgs.filter { it !in have }.distinct().map { FolderItem.App(it) })
         return if (next.autoName) next.copy(name = AutoNamer.name(next.items.filterIsInstance<FolderItem.App>().mapNotNull { infoOf(it.packageName) }).ifBlank { next.name }) else next
     }
+
+    fun removeItem(folders: List<Folder>, folderId: String, itemId: String): List<Folder> =
+        update(folders, folderId) { f -> f.copy(items = f.items.filterNot { it.id == itemId }) }
+
+    fun addItem(folders: List<Folder>, folderId: String, item: FolderItem): List<Folder> =
+        update(folders, folderId) { f -> if (f.items.any { it.id == item.id }) f else f.copy(items = f.items + item) }
 }

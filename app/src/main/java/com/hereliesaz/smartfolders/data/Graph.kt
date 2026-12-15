@@ -43,6 +43,21 @@ object Graph {
         mutate(c) { s -> s.copy(folders = FolderTree.update(s.folders, folderId) { FolderTree.addApps(it, pkgs, infos::get) }) }
     }
 
+    fun addItem(c: Context, folderId: String, item: FolderItem) =
+        mutate(c) { s -> s.copy(folders = FolderTree.addItem(s.folders, folderId, item)) }
+
+    fun removeItem(c: Context, folderId: String, itemId: String) =
+        mutate(c) { s -> s.copy(folders = FolderTree.removeItem(s.folders, folderId, itemId)) }
+
+    fun addAreaItems(c: Context, areaId: String, items: List<FolderItem>) =
+        mutate(c) { s -> s.copy(areas = s.areas.map { a -> if (a.id == areaId) a.copy(items = a.items + items.filter { n -> a.items.none { it.id == n.id } }) else a }) }
+
+    fun removeAreaItem(c: Context, areaId: String, itemId: String) =
+        updateArea(c, areaId) { a -> a.copy(items = a.items.filterNot { it.id == itemId }) }
+
+    fun removeFolder(c: Context, id: String) = mutate(c) { s -> s.copy(folders = FolderTree.remove(s.folders, id)) }
+    fun removeArea(c: Context, id: String) = mutate(c) { s -> s.copy(areas = s.areas.filter { it.id != id }) }
+
     fun addWeb(c: Context, folderId: String, w: FolderItem.Web) {
         mutate(c) { s -> s.copy(folders = FolderTree.update(s.folders, folderId) { it.copy(items = it.items + w) }) }
         com.hereliesaz.smartfolders.web.SnapshotWorker.renderNow(c.applicationContext)

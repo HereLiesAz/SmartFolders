@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.smartfolders.data.Graph
+import com.hereliesaz.smartfolders.data.RootPrefs
 import com.hereliesaz.smartfolders.ui.AreaContent
 import com.hereliesaz.smartfolders.ui.AppCell
 import com.hereliesaz.smartfolders.ui.FolderTheme
@@ -36,6 +37,14 @@ class MainActivity : ComponentActivity() {
                 OutlinedButton({ Graph.newArea(this@MainActivity); version++ }) { Text("New area") }
                 OutlinedButton({ message = "Backed up: ${Graph.backupLayout(this@MainActivity).name}" }) { Text("Backup") }
             }
+            var root by remember { mutableStateOf(RootPrefs.enabled(this@MainActivity)) }
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("Root mode (Magisk / KernelSU)", style = MaterialTheme.typography.titleSmall)
+                    Text("Silent uninstall and reinstall. Falls back to system dialogs if su is not granted.", style = MaterialTheme.typography.labelSmall)
+                }
+                Switch(root, { root = it; RootPrefs.set(this@MainActivity, it) })
+            }
             message?.let { Text(it, style = MaterialTheme.typography.labelMedium) }
             LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(snap.folders, key = { it.id }) { f ->
@@ -45,7 +54,10 @@ class MainActivity : ComponentActivity() {
                 }
                 items(snap.areas, key = { it.id }) { a ->
                     val style = FolderTheme.resolve(a.config.style)
-                    Text(a.name, style = MaterialTheme.typography.titleSmall)
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text(a.name, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                        TextButton({ startActivity(Intent(this@MainActivity, AreaActivity::class.java).putExtra(AreaActivity.EXTRA_AREA_ID, a.id)) }) { Text("Open") }
+                    }
                     AreaContent(a) { item -> if (item is FolderItem.App) AppCell(item.packageName, style, { runCatching { startActivity(it) } }) }
                 }
             }
