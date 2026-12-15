@@ -11,7 +11,10 @@ sealed interface FolderItem {
     val id: String
 
     data class App(val packageName: String) : FolderItem { override val id get() = "app:$packageName" }
-    data class Shortcut(val packageName: String, val shortcutId: String) : FolderItem { override val id get() = "shortcut:$packageName/$shortcutId" }
+    /** Legacy (ACTION_CREATE_SHORTCUT) shortcut: label + intent URI, launched directly. */
+    data class Shortcut(val packageName: String, val shortcutId: String, val label: String = "", val intentUri: String? = null) : FolderItem {
+        override val id get() = "shortcut:$packageName/$shortcutId"
+    }
     data class Widget(val appWidgetId: Int, val spanRows: Int = 1, val spanCols: Int = 1) : FolderItem { override val id get() = "widget:$appWidgetId" }
     /** A site or PWA, whole or reduced to user-chosen elements, shown inside a folder or area. */
     data class Web(

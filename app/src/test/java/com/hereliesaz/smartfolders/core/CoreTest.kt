@@ -99,3 +99,21 @@ class PlacementTest {
         assertEquals(1, AreaLayout.view(a).visible.size)
     }
 }
+
+class SelectionTest {
+    private val apps = listOf(AppInfo("com.a.chess", "Chess"), AppInfo("com.b.mail", "Mail"))
+    @Test fun toggleAndClear() {
+        var s = Selection().toggle("x"); assertTrue("x" in s)
+        s = s.toggle("x"); assertTrue(s.picked.isEmpty())
+        assertTrue(Selection().addAll(listOf("a", "b")).clear().picked.isEmpty())
+    }
+    @Test fun filterByLabelOrPackage() {
+        assertEquals(1, Selection.filter(apps, "CHE").size)
+        assertEquals(1, Selection.filter(apps, "com.b").size)
+        assertEquals(2, Selection.filter(apps, "  ").size)
+    }
+    @Test fun legacyShortcutRoundTrips() {
+        val f = Folder("f", "F", false, listOf(FolderItem.Shortcut("p", "s", "Call Mom", "intent:#Intent;end"), FolderItem.Shortcut("p", "t")))
+        assertEquals(listOf(f), LayoutBackup.fromJson(LayoutBackup.toJson(listOf(f))))
+    }
+}
