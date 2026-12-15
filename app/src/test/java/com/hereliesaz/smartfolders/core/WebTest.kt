@@ -62,3 +62,14 @@ class WebTest {
         assertEquals(1, AreaLayout.view(Area("a", "A", listOf(w), AreaConfig(2, 3))).visible.size)
     }
 }
+
+class SnapshotPolicyTest {
+    @Test fun staleWhenNeverRenderedOrOld() {
+        val p = SnapshotPolicy(intervalMinutes = 30)
+        assertTrue(p.isStale(null, 0))
+        assertFalse(p.isStale(0, 29 * 60_000L))
+        assertTrue(p.isStale(0, 30 * 60_000L))
+    }
+    @Test fun intervalClampedToFloor() = assertEquals(15L, SnapshotPolicy(intervalMinutes = 1).effectiveIntervalMinutes)
+    @Test fun floorBelow15Rejected() { assertThrows(IllegalArgumentException::class.java) { SnapshotPolicy(minIntervalMinutes = 5) } }
+}
