@@ -66,3 +66,10 @@ Not done: writing back into Lawnchair (would need its DB; unsafe), reading its f
 - [x] AreaActivity (full-screen area, fully editable)
 - [x] Root mode (Magisk/KernelSU su): silent uninstall + reinstall, validated commands, fallback to system dialogs. NOT tested on a rooted device.
 - [x] Area home widget (grid RemoteViews, apps/shortcuts/sub-folders; hosted widgets + web stay in the area screen), LaunchActivity trampoline
+
+## Update checks
+
+- [x] Daily WorkManager check against GitHub Releases (latest, non-draft, non-prerelease); notification once per release tag; tap opens the release page; manual "Check now"; on/off switch (default on); POST_NOTIFICATIONS requested on Android 13+
+- [x] versionName/versionCode now derive from version.properties (was hardcoded 1.0.0), so release tags compare correctly
+- Updates are announced, not installed: the app does not download or install itself.
+- No release exists yet; until one is published the check reports "up to date". Tag releases as vMAJOR.MINOR.PATCH.

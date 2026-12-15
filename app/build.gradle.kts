@@ -1,7 +1,13 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
+// Single source of truth for the version: the repo's version.properties.
+val versionProps = Properties().apply { rootProject.file("version.properties").inputStream().use { load(it) } }
+fun vp(k: String) = versionProps.getProperty(k, "0").trim().toInt()
 
 android {
     namespace = "com.hereliesaz.smartfolders"
@@ -13,8 +19,8 @@ android {
         applicationId = "com.hereliesaz.smartfolders"
         minSdk = 28
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = maxOf(1, vp("versionMajor") * 1_000_000 + vp("versionMinor") * 10_000 + vp("versionPatch") * 100 + vp("versionBuild"))
+        versionName = "${vp("versionMajor")}.${vp("versionMinor")}.${vp("versionPatch")}"
     }
 
     buildFeatures {
