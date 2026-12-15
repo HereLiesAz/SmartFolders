@@ -5,29 +5,54 @@ import org.json.JSONObject
 
 /** Versioned JSON (de)serialization of the whole folder tree. Round-trips losslessly. */
 object LayoutBackup {
-    const val VERSION = 1
+    const val VERSION = 2
 
-    fun toJson(folders: List<Folder>): String =
-        JSONObject().put("version", VERSION).put("folders", JSONArray(folders.map(::folder))).toString()
+    data class Snapshot(val folders: List<Folder>, val areas: List<Area> = emptyList())
 
-    fun fromJson(json: String): List<Folder> {
+    fun toJson(folders: List<Folder>): String = toJson(Snapshot(folders))
+
+    fun toJson(s: Snapshot): String = JSONObject().put("version", VERSION)
+        .put("folders", JSONArray(s.folders.map(::folder)))
+        .put("areas", JSONArray(s.areas.map(::area))).toString()
+
+    fun fromJson(json: String): List<Folder> = snapshot(json).folders
+
+    /** Version 1 backups have no "areas" key and load with none. */
+    fun snapshot(json: String): Snapshot {
         val o = JSONObject(json)
         val v = o.getInt("version")
         require(v in 1..VERSION) { "Unsupported backup version $v" }
-        return o.getJSONArray("folders").objects().map(::folder)
+        val areas = o.optJSONArray("areas")?.objects()?.map(::area) ?: emptyList()
+        return Snapshot(o.getJSONArray("folders").objects().map(::folder), areas)
     }
+
+    private fun area(a: Area): JSONObject = JSONObject().put("id", a.id).put("name", a.name)
+        .put("rows", a.config.rows).put("columns", a.config.columns).put("scrollable", a.config.scrollable)
+        .put("style", style(a.config.style)).put("items", JSONArray(a.items.map(::item)))
+
+    private fun area(o: JSONObject) = Area(o.getString("id"), o.getString("name"),
+        o.getJSONArray("items").objects().map(::item),
+        AreaConfig(o.getInt("rows"), o.getInt("columns"), o.getBoolean("scrollable"), style(o.getJSONObject("style"))))
 
     private fun folder(f: Folder): JSONObject = JSONObject()
         .put("id", f.id).put("name", f.name).put("autoName", f.autoName)
         .put("config", config(f.config)).put("items", JSONArray(f.items.map(::item)))
 
     private fun config(c: FolderConfig) = JSONObject().put("rows", c.rows).put("columns", c.columns)
-        .put("mode", c.mode.name).put("style", JSONObject()
-            .put("background", c.style.background ?: JSONObject.NULL)
-            .put("labelColor", c.style.labelColor ?: JSONObject.NULL)
-            .put("accent", c.style.accent ?: JSONObject.NULL)
-            .put("cornerRadiusDp", c.style.cornerRadiusDp ?: JSONObject.NULL)
-            .put("iconScale", c.style.iconScale.toDouble()).put("showLabels", c.style.showLabels))
+        .put("mode", c.mode.name).put("style", style(c.style))
+
+    private fun style(s: FolderStyle) = JSONObject()
+        .put("background", s.background ?: JSONObject.NULL)
+        .put("labelColor", s.labelColor ?: JSONObject.NULL)
+        .put("accent", s.accent ?: JSONObject.NULL)
+        .put("cornerRadiusDp", s.cornerRadiusDp ?: JSONObject.NULL)
+        .put("iconScale", s.iconScale.toDouble()).put("showLabels", s.showLabels)
+
+    private fun style(s: JSONObject): FolderStyle {
+        fun int(k: String) = if (s.isNull(k)) null else s.getInt(k)
+        return FolderStyle(int("background"), int("labelColor"), int("accent"), int("cornerRadiusDp"),
+            s.getDouble("iconScale").toFloat(), s.getBoolean("showLabels"))
+    }
 
     private fun item(i: FolderItem): JSONObject = when (i) {
         is FolderItem.App -> JSONObject().put("t", "app").put("pkg", i.packageName)
@@ -42,11 +67,8 @@ object LayoutBackup {
     )
 
     private fun config(o: JSONObject): FolderConfig {
-        val s = o.getJSONObject("style")
-        fun int(k: String) = if (s.isNull(k)) null else s.getInt(k)
         return FolderConfig(o.getInt("rows"), o.getInt("columns"), PagingMode.valueOf(o.getString("mode")),
-            FolderStyle(int("background"), int("labelColor"), int("accent"), int("cornerRadiusDp"),
-                s.getDouble("iconScale").toFloat(), s.getBoolean("showLabels")))
+            style(o.getJSONObject("style")))
     }
 
     private fun item(o: JSONObject): FolderItem = when (val t = o.getString("t")) {

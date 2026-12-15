@@ -49,4 +49,28 @@ class CoreTest {
         assertThrows(IllegalArgumentException::class.java) { Nesting.add(Folder("top", "t"), f) }
     }
     @Test fun invalidGridRejected() { assertThrows(IllegalArgumentException::class.java) { FolderConfig(0, 3) } }
+
+    @Test fun areaDefaultsToNonScrolling() = assertFalse(AreaConfig().scrollable)
+    @Test fun areaClipsAndReportsOverflow() {
+        val a = Area("a", "A", apps(7), AreaConfig(2, 2))
+        val v = AreaLayout.view(a)
+        assertEquals(4, v.visible.size); assertEquals(3, v.hidden)
+    }
+    @Test fun scrollableAreaShowsAll() {
+        val v = AreaLayout.view(Area("a", "A", apps(7), AreaConfig(2, 2, scrollable = true)))
+        assertEquals(7, v.visible.size); assertEquals(0, v.hidden)
+    }
+    @Test fun areaWidgetSpanCounts() {
+        val a = Area("a", "A", listOf(FolderItem.Widget(1, 2, 2)) + apps(2), AreaConfig(2, 2))
+        assertEquals(1, AreaLayout.view(a).visible.size)
+    }
+    @Test fun snapshotRoundTripsAreas() {
+        val area = Area("ar", "Dock", listOf(FolderItem.App("p1"), FolderItem.Sub(sample)), AreaConfig(1, 5, true, FolderStyle(background = 7)))
+        val snap = LayoutBackup.Snapshot(listOf(sample), listOf(area))
+        assertEquals(snap, LayoutBackup.snapshot(LayoutBackup.toJson(snap)))
+    }
+    @Test fun v1BackupStillLoads() {
+        val v1 = LayoutBackup.toJson(listOf(sample)).replace("\"version\":2", "\"version\":1").replace(Regex(",\"areas\":\\[\\]"), "")
+        assertEquals(LayoutBackup.Snapshot(listOf(sample)), LayoutBackup.snapshot(v1))
+    }
 }

@@ -17,9 +17,10 @@ Backup + reinstall apps         | Copy base+split APKs; install needs user| Copy
 ## Phases
 
 - [x] 0. Rename template -> com.hereliesaz.smartfolders
-- [x] 1. Core (pure Kotlin, JVM-testable): model, paginator, auto-select, auto-name, layout backup JSON, nesting
+- [x] 1. Core (pure Kotlin, JVM-testable): model, paginator, auto-select, auto-name, layout backup JSON, nesting, areas (no pagination; scroll opt-in, default off)
 - [ ] 2. Persistence (file-backed JSON store), repository
 - [ ] 3. Compose UI: folder sheet, pager/scroll, grid, theming, nested navigation
+- [ ] 3b. Areas: non-collapsing screen regions (core done); AreaView composable, placement on home screen host
 - [ ] 4. App picker (multi-select), shortcut + widget hosting
 - [ ] 5. AppWidget provider (folder face)
 - [ ] 6. Batch uninstall, APK backup/restore
