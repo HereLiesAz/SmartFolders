@@ -74,3 +74,28 @@ class CoreTest {
         assertEquals(LayoutBackup.Snapshot(listOf(sample)), LayoutBackup.snapshot(v1))
     }
 }
+
+class PlacementTest {
+    private fun apps(n: Int) = (1..n).map { FolderItem.App("p$it") }
+    @Test fun spanGeometryNotJustCount() {
+        // 2x3 grid; 2x2 widget leaves a 2x1 column: two apps fit beside it.
+        val p = Paginator.paginatePlaced(listOf(FolderItem.Widget(1, 2, 2)) + apps(2), 2, 3).single()
+        assertEquals(listOf(0 to 0, 0 to 2, 1 to 2), p.map { it.row to it.col })
+    }
+    @Test fun widgetThatCannotFitOpensNewPage() {
+        val pages = Paginator.paginatePlaced(apps(3) + FolderItem.Widget(1, 2, 2), 2, 2)
+        assertEquals(listOf(3, 1), pages.map { it.size })
+    }
+    @Test fun scrollGrowsRows() {
+        val (placed, rows) = Paginator.scrollPlaced(apps(7), 3)
+        assertEquals(7, placed.size); assertEquals(3, rows)
+    }
+    @Test fun scrollSpansClampToColumns() {
+        val (placed, _) = Paginator.scrollPlaced(listOf(FolderItem.Widget(1, 1, 9)), 3)
+        assertEquals(3, placed.single().colSpan)
+    }
+    @Test fun areaStopsAtFirstMisfit() {
+        val a = Area("a", "A", apps(1) + FolderItem.Widget(1, 2, 2) + apps(1), AreaConfig(2, 2))
+        assertEquals(1, AreaLayout.view(a).visible.size)
+    }
+}

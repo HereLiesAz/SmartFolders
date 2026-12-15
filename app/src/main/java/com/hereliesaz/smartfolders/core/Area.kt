@@ -24,14 +24,9 @@ data class AreaView(val visible: List<FolderItem>, val hidden: Int)
 object AreaLayout {
     fun view(area: Area): AreaView {
         if (area.config.scrollable) return AreaView(area.items, 0)
-        val capacity = area.config.rows * area.config.columns
-        var used = 0
+        val placer = GridPlacer(area.config.columns, area.config.rows)
         val shown = mutableListOf<FolderItem>()
-        for (item in area.items) {
-            val cells = Paginator.cellsOf(item, area.config.rows, area.config.columns)
-            if (used + cells > capacity) break
-            shown.add(item); used += cells
-        }
+        for (item in area.items) { if (placer.place(item) == null) break; shown.add(item) }
         return AreaView(shown, area.items.size - shown.size)
     }
 }
