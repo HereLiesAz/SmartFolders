@@ -14,6 +14,7 @@ Contents       Apps, legacy shortcuts, hosted app widgets, websites/PWAs (whole 
 Picker         Multi-select with search and "add suggested".
 Style          Material You defaults matching the launcher; override colors, radius, icon scale, labels.
 Batch ops      Uninstall all contained apps (one system confirmation each), APK backup + reinstall.
+Lawnchair      Detect, open settings, import its folders (root, read-only).
 Root mode      Optional Magisk/KernelSU su: silent uninstall and reinstall; falls back to system dialogs.
 Backup         Versioned JSON layout backups with pruning and restore.
 Web widgets    Home face = periodic snapshot image; live WebView inside the folder or area.
@@ -25,7 +26,7 @@ Web widgets    Home face = periodic snapshot image; live WebView inside the fold
 - Android has no silent uninstall or install. Each app needs a system confirmation.
 - The launcher's own app drawer has no third-party API; the picker lists launchable apps itself.
 - Pinned-shortcut requests go only to the default launcher; shortcuts use ACTION_CREATE_SHORTCUT.
-- Lawnchair documents no extension API, so there is no native integration yet.
+- Lawnchair guards its layout providers with signature permissions. Without root the app only detects it and opens its settings; with root it can import Lawnchair's folders (read-only).
 
 ## Layout
 
