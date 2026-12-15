@@ -23,7 +23,8 @@ Backup + reinstall apps         | Copy base+split APKs; install needs user| Copy
 - [x] 3b. Areas UI (AreaContent); home-screen placement lands with phase 5
 - [x] 4. App picker (multi-select, search, auto-suggest), cells (app/shortcut/web/sub-folder/hosted widget), WidgetHost, legacy create-shortcut model. Pinned-shortcut requests are launcher-only, so shortcuts use ACTION_CREATE_SHORTCUT
 - [x] 4b. Web widgets: WebCell with isolation script, http(s)-only navigation, no file access
-- [ ] 5. AppWidget provider (folder face; web widgets = snapshot ImageView via WorkManager, tap opens live WebView). DECIDED: stays a widget, not a launcher; SnapshotPolicy core done
+- [x] 5. Home widget face (2x2 icon preview, per-instance folder binding, config activity), FolderActivity (nested nav, add apps, auto-name), MainActivity manager, Graph. Web snapshot rendering worker still TODO (5b)
+- [ ] 5b. Web snapshot worker (SnapshotPolicy + WorkManager + headless WebView)
 - [ ] 6. Batch uninstall, APK backup/restore
 - [ ] 7. Docs + regression tests kept in step
 
