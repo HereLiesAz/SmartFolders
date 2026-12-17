@@ -35,6 +35,7 @@ Local Android SDK 37.2 + Gradle 9.9.4 build and run all unit tests; UI/widget ph
 ## Web widgets (feature 2) constraints
 
 - Home AppWidgets cannot host a WebView: live content renders inside the folder/area screen; the home face is a periodic snapshot.
+- Snapshot WebViews must be created, used and destroyed on Main; cancellation exits the worker without retrying and releases the WebView even during the layout-settling delay.
 - Selectors are brittle: if none match, the isolation script leaves the full page visible.
 - Suggestions are heuristics; the user's selection is the only thing stored.
 
