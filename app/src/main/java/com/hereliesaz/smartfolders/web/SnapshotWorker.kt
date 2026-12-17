@@ -14,6 +14,8 @@ import com.hereliesaz.smartfolders.core.web.SnapshotPolicy
 import com.hereliesaz.smartfolders.core.web.WebWidgets
 import com.hereliesaz.smartfolders.data.Graph
 import com.hereliesaz.smartfolders.widget.WebWidgetProvider
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -32,7 +34,10 @@ class SnapshotWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
             .distinctBy { it.widgetId }
         var failed = false
         for (w in items.filter { policy.isStale(store.lastRendered(it.widgetId), now) }) {
-            runCatching { store.save(w.widgetId, render(applicationContext, w)) }.onFailure { failed = true }
+            runCatching { store.save(w.widgetId, render(applicationContext, w)) }.onFailure {
+                if (it is CancellationException) throw it
+                failed = true
+            }
         }
         WebWidgetProvider.refreshAll(applicationContext)
         return if (failed) Result.retry() else Result.success()
@@ -56,27 +61,58 @@ class SnapshotWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         fun renderNow(c: Context) = WorkManager.getInstance(c).enqueue(OneTimeWorkRequestBuilder<SnapshotWorker>().build())
 
         @SuppressLint("SetJavaScriptEnabled")
-        private suspend fun render(c: Context, w: FolderItem.Web): Bitmap = withContext(Dispatchers.Main) {
-            val script = WebWidgets.isolationScript(w.selectors)
-            val view = WebView(c)
-            view.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
-            view.settings.javaScriptEnabled = script.isNotEmpty()
-            view.settings.allowFileAccess = false
-            suspendCancellableCoroutine { k ->
-                view.webViewClient = object : WebViewClient() {
-                    override fun onPageFinished(v: WebView, url: String?) {
-                        if (script.isNotEmpty()) v.evaluateJavascript(script, null)
-                        if (k.isActive) k.resume(Unit)
+        private suspend fun render(c: Context, w: FolderItem.Web): Bitmap {
+            // Read and written only on Main once rendering starts.
+            var released = false
+            return withSnapshotResource(
+                dispatcher = Dispatchers.Main,
+                create = { WebView(c) },
+                destroy = { view ->
+                    released = true
+                    view.destroy()
+                },
+            ) { view ->
+                val script = WebWidgets.isolationScript(w.selectors)
+                view.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
+                view.settings.javaScriptEnabled = script.isNotEmpty()
+                view.settings.allowFileAccess = false
+                suspendCancellableCoroutine { k ->
+                    view.webViewClient = object : WebViewClient() {
+                        override fun onPageFinished(v: WebView, url: String?) {
+                            if (released || k.isCancelled) return
+                            // Further navigations during the settling delay still need isolation.
+                            if (script.isNotEmpty()) v.evaluateJavascript(script, null)
+                            if (k.isActive) k.resume(Unit)
+                        }
                     }
+                    view.layout(0, 0, SIZE, SIZE)
+                    view.loadUrl(w.url)
                 }
-                k.invokeOnCancellation { view.destroy() }
+                delay(800) // let the isolation script and layout settle
+                view.measure(View.MeasureSpec.makeMeasureSpec(SIZE, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(SIZE, View.MeasureSpec.EXACTLY))
                 view.layout(0, 0, SIZE, SIZE)
-                view.loadUrl(w.url)
+                createBitmap(SIZE, SIZE).also { view.draw(Canvas(it)) }
             }
-            delay(800) // let the isolation script and layout settle
-            view.measure(View.MeasureSpec.makeMeasureSpec(SIZE, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(SIZE, View.MeasureSpec.EXACTLY))
-            view.layout(0, 0, SIZE, SIZE)
-            createBitmap(SIZE, SIZE).also { view.draw(Canvas(it)); view.destroy() }
         }
+    }
+}
+
+/**
+ * Owns one snapshot resource on [dispatcher] from creation through destruction.
+ * Unlike a continuation cancellation handler, the finally block runs on the resource's
+ * dispatcher even when another thread cancels the render. Destruction happens once on
+ * success, failure, or cancellation, including during the post-load layout delay.
+ */
+internal suspend fun <Resource, Result> withSnapshotResource(
+    dispatcher: CoroutineDispatcher,
+    create: () -> Resource,
+    destroy: (Resource) -> Unit,
+    render: suspend (Resource) -> Result,
+): Result = withContext(dispatcher) {
+    val resource = create()
+    try {
+        render(resource)
+    } finally {
+        destroy(resource)
     }
 }
