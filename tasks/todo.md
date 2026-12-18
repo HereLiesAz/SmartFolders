@@ -80,6 +80,6 @@ Not done: writing back into Lawnchair (would need its DB; unsafe), reading its f
 - [x] `.github/workflows/android-github-release.yml` and `android-play-release.yml`: thin trigger contracts (the central sync replaces them with trackers). GitHub release on pushes to main touching app/gradle files plus manual; Play is manual only until the app exists in Play Console and its first bundle is uploaded by hand.
 - [x] R8 on for release (isMinifyEnabled, shrinkResources): the central Play workflow requires `mapping.txt`.
 - [x] Verified locally: signed release APK and AAB build with the injected signing properties (`-Pandroid.injected.signing.*`) and a throwaway keystore.
-- [ ] BLOCKED ON CENTRAL: HereLiesAz/workflows#312 registers the contract hashes and profiles. Merge this only after it, otherwise the sync binds the contracts to an inert hand-off.
+- [x] Registered centrally (HereLiesAz/workflows#312) and bound: both contracts were replaced by trackers carrying the registered hashes, and the GitHub Release workflow has published releases 0.1.1 and 0.1.2 with a signed `Smart.Folders-<version>-release.apk`. Play is manual-dispatch only and has not been run: it needs the app created in Play Console, its first bundle uploaded by hand, and `PLAY_SERVICE_ACCOUNT_JSON` set.
 - Secrets to set in the target environment (names only, from policy/workflow-policy.json): KEYSTORE_RAW, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD, and for Play PLAY_SERVICE_ACCOUNT_JSON.
 - Releases are tagged with bare versions (0.1.0), not v0.1.0, and grouped per MAJOR.MINOR.PATCH.
