@@ -10,6 +10,10 @@ import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -32,6 +36,7 @@ class FolderActivity : ComponentActivity() {
     private var note by mutableStateOf<String?>(null)
     private var version by mutableIntStateOf(0)
     private var targetFolder = ""
+    private var appsVersion by mutableIntStateOf(0)
     private lateinit var adders: ItemAdders
     private lateinit var uninstall: ActivityResultLauncher<Intent>
 
@@ -45,10 +50,28 @@ class FolderActivity : ComponentActivity() {
             queue = queue?.advance(gone)?.also { q -> q.current?.let(::launchUninstall) }
         }
         adders = ItemAdders(this, widgetHost) { Graph.addItem(this, targetFolder, it); version++ }
+        savedInstanceState?.let { s ->
+            adders.restoreState(s)
+            targetFolder = s.getString("target_folder").orEmpty()
+            s.getStringArray("uq_pending")?.let { p ->
+                queue = UninstallQueue(p.toList(), s.getStringArray("uq_removed")?.toList().orEmpty(), s.getStringArray("uq_kept")?.toList().orEmpty())
+            }
+        }
         setContent { MaterialTheme(colorScheme = appColorScheme()) { Surface(Modifier.fillMaxSize()) { FolderScreen(rootId) } } }
     }
 
-    override fun onStart() { super.onStart(); widgetHost.start() }
+    override fun onSaveInstanceState(out: Bundle) {
+        super.onSaveInstanceState(out)
+        adders.saveState(out)
+        out.putString("target_folder", targetFolder)
+        queue?.let { q ->
+            out.putStringArray("uq_pending", q.pending.toTypedArray())
+            out.putStringArray("uq_removed", q.removed.toTypedArray())
+            out.putStringArray("uq_kept", q.kept.toTypedArray())
+        }
+    }
+
+    override fun onStart() { super.onStart(); appsVersion++; widgetHost.start() }
     override fun onStop() { widgetHost.stop(); super.onStop() }
 
     // ---- uninstall ----
@@ -79,39 +102,43 @@ class FolderActivity : ComponentActivity() {
         if (RootPrefs.enabled(this)) {
             lifecycleScope.launch {
                 val ok = withContext(Dispatchers.IO) { RootShell.available() }
-                if (!ok) { note = "Root not granted; using system installer"; ApkInstaller(this@FolderActivity, backup).installAll(entries); return@launch }
+                if (!ok) { note = "Root not granted; using system installer"; note = installNote(ApkInstaller(this@FolderActivity, backup).installAll(entries), entries.size); return@launch }
                 var done = 0
                 for (e in entries) withContext(Dispatchers.IO) {
                     if (RootShell.run(RootCommands.install(e.packageName, e.files.map { backup.file(e, it).absolutePath }), 180).ok) done++
                 }
                 note = "Reinstalled $done of ${entries.size}"
             }
-        } else { ApkInstaller(this, backup).installAll(entries); note = "Installing ${entries.size} from backup" }
+        } else { note = installNote(ApkInstaller(this, backup).installAll(entries), entries.size) }
     }
+
+    private fun installNote(failed: List<String>, total: Int) =
+        if (failed.isEmpty()) "Installing $total from backup" else "Queued ${total - failed.size} of $total; could not start: ${failed.joinToString()}"
 
     private fun open(i: Intent) = runCatching { startActivity(i) }
 
     @OptIn(ExperimentalLayoutApi::class)
     @Composable
     private fun FolderScreen(rootId: String) {
-        var trail by remember { mutableStateOf(listOf(rootId)) }
-        var picking by remember { mutableStateOf(false) }
-        var confirmUninstall by remember { mutableStateOf(false) }
-        var addingWeb by remember { mutableStateOf(false) }
-        var settings by remember { mutableStateOf(false) }
-        var editing by remember { mutableStateOf(false) }
-        var widgetList by remember { mutableStateOf(false) }
-        var shortcutList by remember { mutableStateOf(false) }
-        var deleteAsk by remember { mutableStateOf(false) }
+        var trail by rememberSaveable(stateSaver = listSaver<List<String>, String>({ it }, { it })) { mutableStateOf(listOf(rootId)) }
+        var picking by rememberSaveable { mutableStateOf(false) }
+        var confirmUninstall by rememberSaveable { mutableStateOf(false) }
+        var addingWeb by rememberSaveable { mutableStateOf(false) }
+        var settings by rememberSaveable { mutableStateOf(false) }
+        var editing by rememberSaveable { mutableStateOf(false) }
+        var widgetList by rememberSaveable { mutableStateOf(false) }
+        var shortcutList by rememberSaveable { mutableStateOf(false) }
+        var deleteAsk by rememberSaveable { mutableStateOf(false) }
         val v = version
         val folder = remember(trail, v) { FolderTree.find(Graph.snapshot(this).folders, trail.last()) }
-        val apps = remember { AppRepository(this).launchable() }
+        // PackageManager is queried off the main thread, and again after returning (installs/uninstalls).
+        val apps by produceState(emptyList<AppInfo>(), appsVersion) { value = withContext(Dispatchers.IO) { AppRepository(this@FolderActivity).launchable() } }
         BackHandler(trail.size > 1) { trail = trail.dropLast(1) }
         if (folder == null) { finish(); return }
 
         if (picking) {
             val current = folder.items.filterIsInstance<FolderItem.App>().mapNotNull { a -> apps.firstOrNull { it.packageName == a.packageName } }
-            AppPicker(apps, current, onDone = { Graph.addApps(this, folder.id, it); version++; picking = false }, onCancel = { picking = false })
+            AppPicker(apps, current, onDone = { pkgs -> picking = false; lifecycleScope.launch { withContext(Dispatchers.IO) { Graph.addApps(this@FolderActivity, folder.id, pkgs) }; version++ } }, onCancel = { picking = false })
             return
         }
         if (addingWeb) WebWidgetDialog(onAdd = { Graph.addWeb(this, folder.id, it); version++; addingWeb = false }, onDismiss = { addingWeb = false })
@@ -143,7 +170,7 @@ class FolderActivity : ComponentActivity() {
 
         val style = FolderTheme.resolve(folder.config.style)
         val allPkgs = Nesting.allPackages(folder)
-        Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text(folder.name, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
                 TextButton({ editing = !editing }) { Text(if (editing) "Done" else "Edit") }
@@ -165,12 +192,14 @@ class FolderActivity : ComponentActivity() {
                 OutlinedButton({ addingWeb = true }) { Text("Add website") }
                 OutlinedButton({ widgetList = true }) { Text("Add widget") }
                 OutlinedButton({ shortcutList = true }) { Text("Add shortcut") }
-                OutlinedButton({ Graph.newSubFolder(this@FolderActivity, folder.id); version++ }) { Text("New folder") }
+                OutlinedButton({
+                    note = if (Graph.newSubFolder(this@FolderActivity, folder.id) == null) "Folders can nest ${Nesting.MAX_DEPTH} deep at most" else null; version++
+                }) { Text("New folder") }
                 OutlinedButton({
                     val name = AutoNamer.name(folder.items.filterIsInstance<FolderItem.App>().mapNotNull { a -> apps.firstOrNull { it.packageName == a.packageName } })
                     Graph.updateFolder(this@FolderActivity, folder.id) { it.copy(name = name, autoName = true) }; version++
                 }) { Text("Auto-name") }
-                OutlinedButton({ note = "Backed up ${ApkBackup.backupInstalled(this@FolderActivity, allPkgs).size} of ${allPkgs.size} apps" }) { Text("Back up apps") }
+                OutlinedButton({ note = "Backing up…"; lifecycleScope.launch { val n = withContext(Dispatchers.IO) { ApkBackup.backupInstalled(this@FolderActivity, allPkgs).size }; note = "Backed up $n of ${allPkgs.size} apps" } }) { Text("Back up apps") }
                 OutlinedButton({
                     val b = ApkBackup.forContext(this@FolderActivity)
                     reinstall(b.entries().filter { it.packageName in allPkgs && !isInstalled(it.packageName) })

@@ -22,7 +22,8 @@ import com.hereliesaz.smartfolders.web.SnapshotWorker
 class WebWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
         ids.forEach { update(context, manager, it) }
-        SnapshotWorker.renderNow(context)
+        val store = SnapshotWorker.store(context)
+        if (ids.any { id -> WebBindings.get(context, id)?.let { store.lastRendered(it.webId) == null } == true }) SnapshotWorker.renderNow(context)
     }
 
     override fun onDeleted(context: Context, ids: IntArray) = ids.forEach { WebBindings.unbind(context, it) }
@@ -33,15 +34,24 @@ class WebWidgetProvider : AppWidgetProvider() {
             m.getAppWidgetIds(ComponentName(c, WebWidgetProvider::class.java)).forEach { update(c, m, it) }
         }
 
+        private fun webItems(items: List<FolderItem>): List<FolderItem.Web> =
+            items.flatMap { when (it) { is FolderItem.Web -> listOf(it); is FolderItem.Sub -> webItems(it.folder.items); else -> emptyList() } }
+
         fun update(c: Context, m: AppWidgetManager, widgetId: Int) {
             val views = RemoteViews(c.packageName, R.layout.widget_web)
             val b = WebBindings.get(c, widgetId)
             if (b != null) {
                 SnapshotWorker.store(c).load(b.webId)?.let { views.setImageViewBitmap(R.id.web_image, it) }
-                val folder = FolderTree.find(Graph.snapshot(c).folders, b.folderId)
-                val title = folder?.items?.filterIsInstance<FolderItem.Web>()?.firstOrNull { it.widgetId == b.webId }?.title
-                views.setTextViewText(R.id.web_title, title.orEmpty())
-                val open = Intent(c, FolderActivity::class.java).putExtra(FolderActivity.EXTRA_FOLDER_ID, b.folderId)
+                val snap = Graph.snapshot(c)
+                val folder = FolderTree.find(snap.folders, b.folderId)
+                val area = snap.areas.firstOrNull { it.id == b.folderId }
+                val items = folder?.items ?: area?.items.orEmpty()
+                val title = webItems(items).firstOrNull { it.widgetId == b.webId }?.title
+                val shownTitle = title ?: c.getString(R.string.widget_web_missing)
+                views.setTextViewText(R.id.web_title, shownTitle)
+                views.setContentDescription(R.id.web_image, shownTitle)
+                val open = if (area != null) Intent(c, com.hereliesaz.smartfolders.AreaActivity::class.java).putExtra(com.hereliesaz.smartfolders.AreaActivity.EXTRA_AREA_ID, area.id)
+                else Intent(c, FolderActivity::class.java).putExtra(FolderActivity.EXTRA_FOLDER_ID, b.folderId)
                 views.setOnClickPendingIntent(R.id.web_root, PendingIntent.getActivity(c, widgetId, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             }
             m.updateAppWidget(widgetId, views)
@@ -56,4 +66,9 @@ object WebBindings {
     fun bind(c: Context, widgetId: Int, b: WebBinding) = prefs(c).edit { putString(widgetId.toString(), "${b.folderId}|${b.webId}") }
     fun get(c: Context, widgetId: Int): WebBinding? = prefs(c).getString(widgetId.toString(), null)?.split("|")?.takeIf { it.size == 2 }?.let { WebBinding(it[0], it[1]) }
     fun unbind(c: Context, widgetId: Int) = prefs(c).edit { remove(widgetId.toString()) }
+
+    /** Drops bindings whose container (folder or area) no longer exists. */
+    fun unbindContainers(c: Context, containerIds: Set<String>) = prefs(c).edit {
+        prefs(c).all.filterValues { (it as? String)?.substringBefore("|") in containerIds }.keys.forEach { remove(it) }
+    }
 }

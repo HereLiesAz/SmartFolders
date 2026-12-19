@@ -15,21 +15,29 @@ object LauncherImport {
 
     data class Row(val id: Long, val title: String, val itemType: Int, val container: Long, val intent: String?)
 
+    private val rowPattern = Regex("""^_id=(\d+), title=(.*), itemType=(\d+), container=(-?\d+), intent=(.*)$""", RegexOption.DOT_MATCHES_ALL)
+
+    data class Parsed(val rows: List<Row>, val skipped: Int)
+
     /**
-     * `content query` prints `Row: N _id=1, title=A, B, itemType=2, ...`. Titles and intents may
-     * contain ", ", so split only where the next token is a known column name.
+     * `content query` prints `Row: N _id=1, title=A, B, itemType=2, container=-100, intent=...` in projection
+     * order. The title is matched greedily up to the fixed `itemType=, container=, intent=` tail, so a title
+     * that itself contains ", itemType=" still parses. Rows that do not fit are counted, not silently lost.
      */
-    fun parse(output: String): List<Row> {
-        val splitter = Regex(", (?=(?:${COLUMNS.joinToString("|")})=)")
-        return output.lineSequence().mapNotNull { line ->
-            val body = line.substringAfter("Row:", "").trim().substringAfter(' ', "")
-            if (body.isEmpty()) return@mapNotNull null
-            val m = splitter.split(body).mapNotNull { kv -> kv.indexOf('=').takeIf { it > 0 }?.let { kv.substring(0, it) to kv.substring(it + 1) } }.toMap()
-            runCatching {
-                Row(m.getValue("_id").toLong(), m["title"].orEmpty().let { if (it == "NULL") "" else it }, m.getValue("itemType").toInt(), m.getValue("container").toLong(), m["intent"]?.takeIf { it != "NULL" })
-            }.getOrNull()
-        }.toList()
+    fun parseCounted(output: String): Parsed {
+        val rows = mutableListOf<Row>()
+        var skipped = 0
+        output.lineSequence().filter { it.trimStart().startsWith("Row:") }.forEach { line ->
+            val body = line.substringAfter("Row:").trim().substringAfter(' ', "")
+            val m = rowPattern.matchEntire(body)
+            if (m == null) { skipped++; return@forEach }
+            val (id, title, type, container, intent) = m.destructured
+            rows += Row(id.toLong(), if (title == "NULL") "" else title, type.toInt(), container.toLong(), intent.takeIf { it != "NULL" })
+        }
+        return Parsed(rows, skipped)
     }
+
+    fun parse(output: String): List<Row> = parseCounted(output).rows
 
     private val component = Regex("component=([A-Za-z0-9_.]+)/")
     private val pkgOnly = Regex("package=([A-Za-z0-9_.]+)")

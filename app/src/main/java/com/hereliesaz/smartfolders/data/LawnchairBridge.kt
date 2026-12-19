@@ -28,7 +28,7 @@ object LawnchairBridge {
         runCatching { c.startActivity(Intent(Intent.ACTION_VIEW, "lawnchair://settings/".toUri()).setPackage(pkg).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
 
     sealed interface Result {
-        data class Ok(val folders: List<Folder>) : Result
+        data class Ok(val folders: List<Folder>, val skippedRows: Int = 0) : Result
         data class Failed(val reason: String) : Result
     }
 
@@ -38,8 +38,8 @@ object LawnchairBridge {
         if (!RootShell.available()) return Result.Failed("Root was not granted")
         val r = RootShell.run("content query --uri content://$pkg.settings/favorites --projection ${LauncherImport.PROJECTION}", 30)
         if (!r.ok) return Result.Failed("Could not read the launcher layout: ${r.output.take(120)}")
-        val rows = LauncherImport.parse(r.output)
-        if (rows.isEmpty()) return Result.Failed("The launcher returned no rows")
-        return Result.Ok(LauncherImport.folders(rows) { UUID.randomUUID().toString() })
+        val parsed = LauncherImport.parseCounted(r.output)
+        if (parsed.rows.isEmpty()) return Result.Failed("The launcher returned no rows")
+        return Result.Ok(LauncherImport.folders(parsed.rows) { UUID.randomUUID().toString() }, parsed.skipped)
     }
 }

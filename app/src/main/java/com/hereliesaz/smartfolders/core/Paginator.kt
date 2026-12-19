@@ -14,7 +14,6 @@ class GridPlacer(private val columns: Int, private val rows: Int? = null) {
         while (rows == null || r + rs <= rows) {
             for (c in 0..columns - cs) if (free(r, c, rs, cs)) { mark(r, c, rs, cs); return Placed(item, r, c, rs, cs) }
             r++
-            if (rows == null && r > used.size + rs) return null // unreachable guard
         }
         return null
     }
@@ -29,7 +28,7 @@ class GridPlacer(private val columns: Int, private val rows: Int? = null) {
 }
 
 object Paginator {
-    /** Pages of rows x columns cells; items never split across pages; order preserved. */
+    /** Pages of rows x columns cells; items never split across pages. Items are placed in list order, each in the first free slot, so a small later item may fill a gap ahead of a larger earlier one. */
     fun paginate(items: List<FolderItem>, rows: Int, columns: Int): List<List<FolderItem>> =
         paginatePlaced(items, rows, columns).map { page -> page.map { it.item } }
 

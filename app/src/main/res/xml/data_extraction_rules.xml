@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cloud backup and device transfer carry the layout, not device-specific or bulky state. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="apk-backup" />
+        <exclude domain="file" path="snapshots" />
+        <exclude domain="sharedpref" path="widget_bindings.xml" />
+        <exclude domain="sharedpref" path="area_bindings.xml" />
+        <exclude domain="sharedpref" path="web_bindings.xml" />
+        <exclude domain="sharedpref" path="settings.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="snapshots" />
+        <exclude domain="sharedpref" path="widget_bindings.xml" />
+        <exclude domain="sharedpref" path="area_bindings.xml" />
+        <exclude domain="sharedpref" path="web_bindings.xml" />
+        <exclude domain="sharedpref" path="settings.xml" />
+    </device-transfer>
+</data-extraction-rules>

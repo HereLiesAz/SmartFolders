@@ -7,19 +7,27 @@ Smart folder widgets for Android, styled after Pixel Launcher folders (and Lawnc
 ~~~
 Folders        Paginated by default (swipe + dots), scroll optional. Rows/columns per page configurable.
 Areas          Literal regions on a screen. Never collapse, no pagination, scroll opt-in (off by default).
-               Home-screen area widget shows apps, shortcuts and sub-folders as a grid.
+               Home-screen area widget shows apps, shortcuts and sub-folders as a grid of up to 6
+               columns (the in-app editor allows 12). Sites and hosted widgets show only in the app.
 Smart          Auto-suggest apps from a folder's contents; auto-name from dominant category.
 Nesting        Folders in folders (max depth 4), cycle-safe.
 Contents       Apps, legacy shortcuts, hosted app widgets, websites/PWAs (whole or chosen elements).
 Picker         Multi-select with search and "add suggested".
 Style          Material You defaults matching the launcher; override colors, radius, icon scale, labels.
 Batch ops      Uninstall all contained apps (one system confirmation each), APK backup + reinstall.
-Lawnchair      Detect, open settings, import its folders (root, read-only).
+Lawnchair      Detect, open settings, import its folders (root, read-only). The import is unit-tested
+               against realistic output and has not been run on a device.
 Updates        Daily check of GitHub Releases; notification when a newer release exists.
 Releases       Built, signed and published by HereLiesAz/workflows (GitHub Release APK; Play AAB on manual dispatch).
 Root mode      Optional Magisk/KernelSU su: silent uninstall and reinstall; falls back to system dialogs.
-Backup         Versioned JSON layout backups with pruning and restore.
-Web widgets    Home face = periodic snapshot image; live WebView inside the folder or area.
+               Not tested on a rooted device. A hung grant prompt times out instead of blocking.
+Backup         Versioned JSON layout backups with pruning. Restore is on the home screen; the layout it
+               replaces is backed up first. A corrupt or newer-version layout is set aside as
+               layout.corrupt-<time>.json and the newest readable backup is used.
+Web widgets    https sites only (Android blocks cleartext), never loopback or link-local hosts.
+               Home face = snapshot image refreshed about hourly on unmetered networks; live WebView
+               inside the folder or area. Snapshot pages run JavaScript (no bridge) so script-built
+               sites render; each page load times out after 30 s.
 ~~~
 
 ## Platform limits (by design)
@@ -44,7 +52,14 @@ Web widgets    Home face = periodic snapshot image; live WebView inside the fold
 - Kotlin 2.5.0 (Compose compiler plugin 2.5.0)
 - Jetpack Compose BOM 2026.12.00 / Material 3
 - compileSdk 37.2, targetSdk 37, minSdk 28
-- Java 17 toolchain
+
+## Versioning
+
+The central release workflows inject `-PversionCode` and `-PversionName`; the build uses them, and falls back to `versionCode` / `versionName` in `version.properties` for local builds. One sequence covers the GitHub APK and Play.
+
+## Play
+
+`REQUEST_INSTALL_PACKAGES` (reinstall from backup) needs a Play permissions declaration and may be refused for an organiser app. If it is, drop the permission and the reinstall button for the Play flavor.
 
 ## Tests
 

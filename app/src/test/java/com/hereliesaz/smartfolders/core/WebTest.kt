@@ -65,7 +65,7 @@ class WebTest {
 
 class SnapshotPolicyTest {
     @Test fun staleWhenNeverRenderedOrOld() {
-        val p = SnapshotPolicy(intervalMinutes = 30)
+        val p = SnapshotPolicy(intervalMinutes = 30, slackMinutes = 0)
         assertTrue(p.isStale(null, 0))
         assertFalse(p.isStale(0, 29 * 60_000L))
         assertTrue(p.isStale(0, 30 * 60_000L))

@@ -12,7 +12,7 @@ class RootCommandsTest {
     @Test fun quoteRejectsControlChars() { assertThrows(IllegalArgumentException::class.java) { RootCommands.quote("a\nb") } }
     @Test fun installStagesInstallsAndCleans() {
         val c = RootCommands.install("com.a.b", listOf("/data/user/0/x/base.apk", "/data/user/0/x/split_a.apk"))
-        assertTrue(c.contains("pm install-multiple -r '${RootCommands.STAGING}/com.a.b/base.apk' '${RootCommands.STAGING}/com.a.b/split_a.apk'"))
+        assertTrue(c.contains("pm install-multiple -r '${RootCommands.STAGING}/com.a.b/0-base.apk' '${RootCommands.STAGING}/com.a.b/1-split_a.apk'"))
         assertTrue(c.contains("rm -rf")); assertTrue(c.endsWith("exit \$rc"))
     }
     @Test fun installRejectsRelativeOrNonApk() {

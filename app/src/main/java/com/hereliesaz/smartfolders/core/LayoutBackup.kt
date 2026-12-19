@@ -31,7 +31,7 @@ object LayoutBackup {
         .put("style", style(a.config.style)).put("items", JSONArray(a.items.map(::item)))
 
     private fun area(o: JSONObject) = Area(o.getString("id"), o.getString("name"),
-        o.getJSONArray("items").objects().map(::item),
+        o.getJSONArray("items").objects().mapNotNull(::item),
         AreaConfig(o.getInt("rows"), o.getInt("columns"), o.getBoolean("scrollable"), style(o.getJSONObject("style"))))
 
     private fun folder(f: Folder): JSONObject = JSONObject()
@@ -66,7 +66,7 @@ object LayoutBackup {
 
     private fun folder(o: JSONObject) = Folder(
         id = o.getString("id"), name = o.getString("name"), autoName = o.getBoolean("autoName"),
-        config = config(o.getJSONObject("config")), items = o.getJSONArray("items").objects().map(::item),
+        config = config(o.getJSONObject("config")), items = o.getJSONArray("items").objects().mapNotNull(::item),
     )
 
     private fun config(o: JSONObject): FolderConfig {
@@ -74,13 +74,14 @@ object LayoutBackup {
             style(o.getJSONObject("style")))
     }
 
-    private fun item(o: JSONObject): FolderItem = when (val t = o.getString("t")) {
+    /** Null for a web item whose URL is not allowed (hand-edited or damaged backup): dropped, not fatal. */
+    private fun item(o: JSONObject): FolderItem? = when (val t = o.getString("t")) {
         "app" -> FolderItem.App(o.getString("pkg"))
         "shortcut" -> FolderItem.Shortcut(o.getString("pkg"), o.getString("sid"), o.optString("label"),
             if (o.isNull("uri")) null else o.getString("uri"))
         "widget" -> FolderItem.Widget(o.getInt("wid"), o.getInt("r"), o.getInt("c"))
-        "web" -> FolderItem.Web(o.getString("wid"), o.getString("url"), o.getString("title"),
-            o.getJSONArray("sel").let { a -> (0 until a.length()).map(a::getString) }, o.getInt("r"), o.getInt("c"))
+        "web" -> o.getString("url").takeIf(com.hereliesaz.smartfolders.core.web.WebWidgets::isAllowedUrl)?.let { url -> FolderItem.Web(o.getString("wid"), url, o.getString("title"),
+            o.getJSONArray("sel").let { a -> (0 until a.length()).map(a::getString) }, o.getInt("r"), o.getInt("c")) }
         "folder" -> FolderItem.Sub(folder(o.getJSONObject("f")))
         else -> error("Unknown item type $t")
     }

@@ -8,10 +8,18 @@ import java.util.concurrent.TimeUnit
 object RootShell {
     data class Result(val exitCode: Int, val output: String) { val ok get() = exitCode == 0 }
 
-    fun run(command: String, timeoutSec: Long = 60): Result = runCatching {
-        val p = ProcessBuilder("su", "-c", command).redirectErrorStream(true).start()
-        val out = p.inputStream.bufferedReader().readText()
-        if (!p.waitFor(timeoutSec, TimeUnit.SECONDS)) { p.destroyForcibly(); Result(-1, "timeout") } else Result(p.exitValue(), out.trim())
+    fun run(command: String, timeoutSec: Long = 60): Result = runProcess(listOf("su", "-c", command), timeoutSec)
+
+    /**
+     * Output is drained on its own thread so the timeout is honoured even when the process
+     * never closes stdout (e.g. an unanswered grant prompt).
+     */
+    internal fun runProcess(cmd: List<String>, timeoutSec: Long): Result = runCatching {
+        val p = ProcessBuilder(cmd).redirectErrorStream(true).start()
+        val buf = StringBuffer()
+        val reader = Thread { runCatching { p.inputStream.bufferedReader().forEachLine { buf.append(it).append('\n') } } }.apply { isDaemon = true; start() }
+        if (!p.waitFor(timeoutSec, TimeUnit.SECONDS)) { p.destroyForcibly(); reader.join(1000); Result(-1, "timeout") }
+        else { reader.join(2000); Result(p.exitValue(), buf.toString().trim()) }
     }.getOrElse { Result(-1, it.message.orEmpty()) }
 
     /** True only if su answers and reports uid 0 (i.e. the user granted it). */

@@ -19,10 +19,12 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 /** Re-renders stale web widgets into snapshot images for the home-screen face. */
 class SnapshotWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx, params) {
@@ -32,6 +34,7 @@ class SnapshotWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
         val now = System.currentTimeMillis()
         val items = Graph.snapshot(applicationContext).let { s -> s.folders.flatMap(::webItems) + s.areas.flatMap { it.items.filterIsInstance<FolderItem.Web>() + it.items.filterIsInstance<FolderItem.Sub>().flatMap { sub -> webItems(sub.folder) } } }
             .distinctBy { it.widgetId }
+        store.retain(items.map { it.widgetId })
         var failed = false
         for (w in items.filter { policy.isStale(store.lastRendered(it.widgetId), now) }) {
             runCatching { store.save(w.widgetId, render(applicationContext, w)) }.onFailure {
@@ -48,6 +51,7 @@ class SnapshotWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
 
     companion object {
         const val SIZE = 720
+        const val LOAD_TIMEOUT_MS = 30_000L
         fun store(c: Context) = SnapshotStore(File(c.filesDir, "snapshots"))
 
         fun schedule(c: Context) {
@@ -58,7 +62,9 @@ class SnapshotWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
             WorkManager.getInstance(c).enqueueUniquePeriodicWork("web-snapshots", ExistingPeriodicWorkPolicy.KEEP, req)
         }
 
-        fun renderNow(c: Context) = WorkManager.getInstance(c).enqueue(OneTimeWorkRequestBuilder<SnapshotWorker>().build())
+        /** One render pass at a time; a request made during a pass queues exactly one follow-up. */
+        fun renderNow(c: Context) = WorkManager.getInstance(c)
+            .enqueueUniqueWork("web-snapshots-now", ExistingWorkPolicy.APPEND_OR_REPLACE, OneTimeWorkRequestBuilder<SnapshotWorker>().build())
 
         @SuppressLint("SetJavaScriptEnabled")
         private suspend fun render(c: Context, w: FolderItem.Web): Bitmap {
@@ -74,10 +80,18 @@ class SnapshotWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
             ) { view ->
                 val script = WebWidgets.isolationScript(w.selectors)
                 view.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
-                view.settings.javaScriptEnabled = script.isNotEmpty()
+                // JS is on so script-built pages render; no JS bridge is ever added to this view.
+                view.settings.javaScriptEnabled = true
                 view.settings.allowFileAccess = false
-                suspendCancellableCoroutine { k ->
+                view.settings.allowContentAccess = false
+                view.settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                val loaded = withTimeoutOrNull(LOAD_TIMEOUT_MS) { suspendCancellableCoroutine<Unit> { k ->
                     view.webViewClient = object : WebViewClient() {
+                        override fun onReceivedError(v: WebView, r: android.webkit.WebResourceRequest, e: android.webkit.WebResourceError) {
+                            if (r.isForMainFrame && k.isActive) k.resumeWithException(java.io.IOException("Load failed: ${e.description}"))
+                        }
+                        override fun shouldOverrideUrlLoading(v: WebView, r: android.webkit.WebResourceRequest) =
+                            r.url.scheme?.lowercase() !in setOf("http", "https")
                         override fun onPageFinished(v: WebView, url: String?) {
                             if (released || k.isCancelled) return
                             // Further navigations during the settling delay still need isolation.
@@ -87,7 +101,8 @@ class SnapshotWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(c
                     }
                     view.layout(0, 0, SIZE, SIZE)
                     view.loadUrl(w.url)
-                }
+                } }
+                checkNotNull(loaded) { "Page load timed out" }
                 delay(800) // let the isolation script and layout settle
                 view.measure(View.MeasureSpec.makeMeasureSpec(SIZE, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(SIZE, View.MeasureSpec.EXACTLY))
                 view.layout(0, 0, SIZE, SIZE)
