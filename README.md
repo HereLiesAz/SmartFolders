@@ -69,4 +69,6 @@ The central release workflows inject `-PversionCode` and `-PversionName`; the bu
 
 ## Workflows
 
+`ci.yml` runs the unit tests, lint and the R8 release build on every pull request and push to main, and reports to the central controller.
+
 Do **not** invent repository-local workflow implementations. Choose existing automation or describe a new generalized capability in `.github/workflow-request.yml`. New implementations belong in `HereLiesAz/workflows`.
