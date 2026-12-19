@@ -4,9 +4,10 @@ import com.hereliesaz.smartfolders.core.FolderItem
 import org.json.JSONObject
 
 object WebWidgets {
-    private val schemes = setOf("http", "https")
+    /** https only: Android blocks cleartext traffic for this app (and its WebViews), so http sites could never load. */
+    private val schemes = setOf("https")
 
-    /** http(s) and not a loopback/link-local host. */
+    /** https and not a loopback/link-local host. */
     fun isAllowedUrl(url: String): Boolean = runCatching {
         val u = java.net.URI(url.trim())
         u.scheme?.lowercase() in schemes && !u.host.isNullOrEmpty() && HostPolicy.isAllowedHost(u.host)
@@ -19,7 +20,7 @@ object WebWidgets {
         build(widgetId, url, title, chosen.map { it.selector }.distinct())
 
     private fun build(id: String, url: String, title: String, selectors: List<String>): FolderItem.Web {
-        require(isAllowedUrl(url)) { "Only http(s) URLs to non-local hosts are allowed" }
+        require(isAllowedUrl(url)) { "Only https URLs to non-local hosts are allowed" }
         return FolderItem.Web(id, url, title, selectors)
     }
 
