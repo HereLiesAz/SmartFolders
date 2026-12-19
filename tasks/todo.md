@@ -105,4 +105,5 @@ Every finding was verified against the code before fixing. Each has a regression
 - [x] Backup rules exclude APK copies, snapshots, bindings and root mode
 - [x] Accessibility: labels for remove, swatches, glyphs; picker rows are one toggle
 - [x] Docs no longer claim a Java toolchain, pinned shortcuts, or untested features without caveat
+- [x] No test gate on pull requests: `ci.yml` (tests, lint, R8 release build, ci-report) modelled on android-app-template
 - [ ] Not verified on a device: widget lifecycle, WebView snapshots, PackageInstaller callbacks, root mode, Lawnchair import
