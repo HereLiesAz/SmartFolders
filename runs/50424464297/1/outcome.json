@@ -1,0 +1,24 @@
+{
+  "repository": "HereLiesAz/SmartFolders",
+  "repository_id": "1498167110",
+  "workflow_path": ".github/workflows/android-github-release.yml",
+  "execution_repository": "HereLiesAz/workflows",
+  "run_id": "50424464297",
+  "attempt": "1",
+  "created_at": "2026-12-19T01:19:51Z",
+  "conclusion": "success",
+  "target_sha": "ed654dbde221edf6e917ea8ff094381df7ccf144",
+  "target_ref": "main",
+  "event": "workflow_dispatch",
+  "archive": {
+    "status": "complete",
+    "bytes": 120750,
+    "parts": [
+      {
+        "name": "logs.zip",
+        "bytes": 120750,
+        "sha": "83b8445ffdfad44af21a6d9eb7bd2a257c1b0a15"
+      }
+    ]
+  }
+}
