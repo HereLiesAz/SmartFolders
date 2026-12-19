@@ -7,7 +7,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.smartfolders.core.*
 
@@ -38,10 +40,10 @@ fun AppPicker(
         LazyColumn(Modifier.weight(1f)) {
             items(shown, key = { it.packageName }) { app ->
                 Row(
-                    Modifier.fillMaxWidth().clickable { sel = sel.toggle(app.packageName) }.padding(vertical = 4.dp),
+                    Modifier.fillMaxWidth().toggleable(app.packageName in sel, role = Role.Checkbox) { sel = sel.toggle(app.packageName) }.padding(vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Checkbox(app.packageName in sel, { sel = sel.toggle(app.packageName) })
+                    Checkbox(app.packageName in sel, null)
                     Text(app.label, Modifier.padding(start = 8.dp))
                 }
             }

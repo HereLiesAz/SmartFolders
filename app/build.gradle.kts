@@ -19,8 +19,13 @@ android {
         applicationId = "com.hereliesaz.smartfolders"
         minSdk = 28
         targetSdk = 37
-        versionCode = maxOf(1, vp("versionMajor") * 1_000_000 + vp("versionMinor") * 10_000 + vp("versionPatch") * 100 + vp("versionBuild"))
-        versionName = "${vp("versionMajor")}.${vp("versionMinor")}.${vp("versionPatch")}"
+        // The central release workflows inject -PversionCode/-PversionName (one sequence for the
+        // sideloaded APK and Play); version.properties is the fallback for local builds.
+        versionCode = (project.findProperty("versionCode") as String?)?.trim()?.toIntOrNull()
+            ?: versionProps.getProperty("versionCode")?.trim()?.toIntOrNull() ?: 1
+        versionName = (project.findProperty("versionName") as String?)?.trim()
+            ?: versionProps.getProperty("versionName")?.trim()
+            ?: "${vp("versionMajor")}.${vp("versionMinor")}.${vp("versionPatch")}.${vp("versionBuild")}"
     }
 
     buildTypes {

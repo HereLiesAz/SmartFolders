@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.smartfolders.core.FolderItem
@@ -27,7 +29,7 @@ fun PlacedGrid(
                     cell(p.item)
                     if (onRemove != null) {
                         androidx.compose.material3.FilledTonalIconButton({ onRemove(p.item) }, Modifier.align(androidx.compose.ui.Alignment.TopEnd).size(28.dp)) {
-                            androidx.compose.material3.Text("\u2715", style = androidx.compose.material3.MaterialTheme.typography.labelSmall)
+                            androidx.compose.material3.Text("\u2715", Modifier.semantics { contentDescription = "Remove from this view" }, style = androidx.compose.material3.MaterialTheme.typography.labelSmall)
                         }
                     }
                 }

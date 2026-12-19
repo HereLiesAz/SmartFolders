@@ -12,7 +12,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.smartfolders.core.*
@@ -39,9 +43,12 @@ fun ColorRow(label: String, value: Int?, onPick: (Int?) -> Unit) {
     Column {
         Text(label, style = MaterialTheme.typography.labelMedium)
         Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Default", Modifier.clickable { onPick(null) }.border(if (value == null) 2.dp else 0.dp, MaterialTheme.colorScheme.primary, CircleShape).padding(horizontal = 8.dp, vertical = 4.dp), style = MaterialTheme.typography.labelSmall)
+            Text("Default", Modifier.clickable(role = Role.Button) { onPick(null) }.border(if (value == null) 2.dp else 0.dp, MaterialTheme.colorScheme.primary, CircleShape).padding(horizontal = 8.dp, vertical = 4.dp), style = MaterialTheme.typography.labelSmall)
             Swatches.forEach { c ->
-                Box(Modifier.size(26.dp).clip(CircleShape).background(Color(c)).border(if (value == c) 3.dp else 1.dp, if (value == c) MaterialTheme.colorScheme.primary else Color.Gray, CircleShape).clickable { onPick(c) })
+                val hex = "#%06X".format(c and 0xFFFFFF)
+                Box(Modifier.size(32.dp).clip(CircleShape).background(Color(c)).border(if (value == c) 3.dp else 1.dp, if (value == c) MaterialTheme.colorScheme.primary else Color.Gray, CircleShape)
+                    .selectable(selected = value == c, role = Role.RadioButton, onClick = { onPick(c) })
+                    .semantics { contentDescription = "$label $hex" })
             }
         }
     }

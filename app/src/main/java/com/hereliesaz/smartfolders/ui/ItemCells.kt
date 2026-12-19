@@ -15,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -53,10 +54,10 @@ fun AppCell(pkg: String, style: ResolvedStyle, onOpen: (Intent) -> Unit, modifie
 @Composable
 fun ShortcutCell(item: FolderItem.Shortcut, style: ResolvedStyle, onOpen: (Intent) -> Unit) {
     Column(
-        Modifier.fillMaxSize().clickable { item.intentUri?.let { onOpen(Intent.parseUri(it, 0).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } }.padding(4.dp),
+        Modifier.fillMaxSize().clickable { item.intentUri?.let { u -> runCatching { Intent.parseUri(u, 0) }.getOrNull()?.let { onOpen(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } } }.padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        Text("\u2197", style = androidx.compose.material3.MaterialTheme.typography.headlineMedium)
+        Text("\u2197", Modifier.clearAndSetSemantics { }, style = androidx.compose.material3.MaterialTheme.typography.headlineMedium)
         if (style.showLabels) Text(item.label, color = style.label, maxLines = 1, overflow = TextOverflow.Ellipsis, style = androidx.compose.material3.MaterialTheme.typography.labelSmall)
     }
 }
@@ -66,7 +67,7 @@ fun ShortcutCell(item: FolderItem.Shortcut, style: ResolvedStyle, onOpen: (Inten
 @Composable
 fun WebCell(item: FolderItem.Web, modifier: Modifier = Modifier) {
     val script = remember(item.selectors) { WebWidgets.isolationScript(item.selectors) }
-    AndroidView(modifier = modifier.fillMaxSize(), factory = { c ->
+    AndroidView(modifier = modifier.fillMaxSize(), onRelease = { it.destroy() }, factory = { c ->
         WebView(c).apply {
             layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             settings.javaScriptEnabled = script.isNotEmpty()
@@ -85,7 +86,7 @@ fun WebCell(item: FolderItem.Web, modifier: Modifier = Modifier) {
 @Composable
 fun SubFolderCell(name: String, style: ResolvedStyle, onOpen: () -> Unit) {
     Column(Modifier.fillMaxSize().clickable(onClick = onOpen).padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Text("\uD83D\uDCC1", style = androidx.compose.material3.MaterialTheme.typography.headlineMedium)
+        Text("\uD83D\uDCC1", Modifier.clearAndSetSemantics { }, style = androidx.compose.material3.MaterialTheme.typography.headlineMedium)
         if (style.showLabels) Text(name, color = style.label, maxLines = 1, overflow = TextOverflow.Ellipsis, style = androidx.compose.material3.MaterialTheme.typography.labelSmall)
     }
 }

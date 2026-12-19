@@ -75,7 +75,10 @@ class SnapshotResourceTest {
                         },
                     ) { throw failure }
                 }.exceptionOrNull()
-                assertSame(failure, actual)
+                // kotlinx.coroutines stack-trace recovery may hand back a copy of the exception when it
+                // crosses the dispatcher, so compare what propagated, not the instance.
+                assertTrue(actual is IllegalStateException)
+                assertEquals(failure.message, actual?.message)
                 assertEquals(2, destroyed.size)
                 assertSame(destroyed[0], destroyed[1])
             }

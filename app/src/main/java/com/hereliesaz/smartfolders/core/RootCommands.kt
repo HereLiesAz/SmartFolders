@@ -23,10 +23,11 @@ object RootCommands {
         require(isValidPackage(pkg)) { "Invalid package name" }
         require(apkPaths.isNotEmpty() && apkPaths.all { it.startsWith("/") && it.endsWith(".apk") }) { "Absolute .apk paths required" }
         val dir = "$STAGING/$pkg"
-        val staged = apkPaths.map { "$dir/${it.substringAfterLast('/')}" }
+        // Index prefix keeps same-named APKs from different directories from overwriting each other.
+        val staged = apkPaths.mapIndexed { i, p -> "$dir/$i-${p.substringAfterLast('/')}" }
         return buildString {
             append("mkdir -p ${quote(dir)} && ")
-            append(apkPaths.joinToString(" && ") { "cp ${quote(it)} ${quote("$dir/${it.substringAfterLast('/')}")}" })
+            append(apkPaths.indices.joinToString(" && ") { "cp ${quote(apkPaths[it])} ${quote(staged[it])}" })
             append(" && chmod -R a+r ${quote(dir)}")
             append(" && pm install-multiple -r ${staged.joinToString(" ") { quote(it) }}")
             append("; rc=\$?; rm -rf ${quote(dir)}; exit \$rc")

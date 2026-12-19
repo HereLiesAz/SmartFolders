@@ -6,6 +6,13 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -20,36 +27,40 @@ class AreaActivity : ComponentActivity() {
     private lateinit var adders: ItemAdders
     private var version by mutableIntStateOf(0)
     private var areaId = ""
+    private var appsVersion by mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         areaId = intent.getStringExtra(EXTRA_AREA_ID) ?: run { finish(); return }
         widgetHost = WidgetHost(this)
         adders = ItemAdders(this, widgetHost) { Graph.addAreaItems(this, areaId, listOf(it)); version++ }
+        adders.restoreState(savedInstanceState)
         setContent { MaterialTheme(colorScheme = appColorScheme()) { Surface(Modifier.fillMaxSize()) { AreaScreen() } } }
     }
 
-    override fun onStart() { super.onStart(); widgetHost.start() }
+    override fun onSaveInstanceState(out: Bundle) { super.onSaveInstanceState(out); adders.saveState(out) }
+
+    override fun onStart() { super.onStart(); appsVersion++; widgetHost.start() }
     override fun onStop() { widgetHost.stop(); super.onStop() }
 
     @OptIn(ExperimentalLayoutApi::class)
     @Composable
     private fun AreaScreen() {
-        var picking by remember { mutableStateOf(false) }
-        var addingWeb by remember { mutableStateOf(false) }
-        var settings by remember { mutableStateOf(false) }
-        var editing by remember { mutableStateOf(false) }
-        var widgetList by remember { mutableStateOf(false) }
-        var shortcutList by remember { mutableStateOf(false) }
-        var deleteAsk by remember { mutableStateOf(false) }
+        var picking by rememberSaveable { mutableStateOf(false) }
+        var addingWeb by rememberSaveable { mutableStateOf(false) }
+        var settings by rememberSaveable { mutableStateOf(false) }
+        var editing by rememberSaveable { mutableStateOf(false) }
+        var widgetList by rememberSaveable { mutableStateOf(false) }
+        var shortcutList by rememberSaveable { mutableStateOf(false) }
+        var deleteAsk by rememberSaveable { mutableStateOf(false) }
         val v = version
         val area = remember(v) { Graph.snapshot(this).areas.firstOrNull { it.id == areaId } }
-        val apps = remember { AppRepository(this).launchable() }
+        val apps by produceState(emptyList<AppInfo>(), appsVersion) { value = withContext(Dispatchers.IO) { AppRepository(this@AreaActivity).launchable() } }
         if (area == null) { finish(); return }
 
         if (picking) {
             val current = area.items.filterIsInstance<FolderItem.App>().mapNotNull { a -> apps.firstOrNull { it.packageName == a.packageName } }
-            AppPicker(apps, current, onDone = { pkgs -> Graph.addAreaItems(this, areaId, pkgs.map { FolderItem.App(it) }); version++; picking = false }, onCancel = { picking = false })
+            AppPicker(apps, current, onDone = { pkgs -> picking = false; lifecycleScope.launch { withContext(Dispatchers.IO) { Graph.addAreaItems(this@AreaActivity, areaId, pkgs.map { FolderItem.App(it) }) }; version++ } }, onCancel = { picking = false })
             return
         }
         if (addingWeb) WebWidgetDialog(onAdd = { Graph.addAreaItems(this, areaId, listOf(it)); com.hereliesaz.smartfolders.web.SnapshotWorker.renderNow(this); version++; addingWeb = false }, onDismiss = { addingWeb = false })
@@ -73,7 +84,7 @@ class AreaActivity : ComponentActivity() {
 
         val style = FolderTheme.resolve(area.config.style)
         val hidden = AreaLayout.view(area).hidden
-        Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text(area.name, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
                 TextButton({ editing = !editing }) { Text(if (editing) "Done" else "Edit") }

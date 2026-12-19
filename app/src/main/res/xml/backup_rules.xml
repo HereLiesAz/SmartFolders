@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older: same exclusions as data_extraction_rules.xml. -->
+<full-backup-content>
+    <exclude domain="file" path="apk-backup" />
+    <exclude domain="file" path="snapshots" />
+    <exclude domain="sharedpref" path="widget_bindings.xml" />
+    <exclude domain="sharedpref" path="area_bindings.xml" />
+    <exclude domain="sharedpref" path="web_bindings.xml" />
+    <exclude domain="sharedpref" path="settings.xml" />
+</full-backup-content>

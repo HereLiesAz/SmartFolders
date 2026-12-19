@@ -75,7 +75,7 @@ class AreaWidgetService : RemoteViewsService() {
                 is FolderItem.App -> { v.setTextViewText(R.id.item_label, label(item.packageName)); icon(item.packageName)?.let { v.setImageViewBitmap(R.id.item_icon, it) }; fill.putExtra(LaunchActivity.EXTRA_PKG, item.packageName) }
                 is FolderItem.Shortcut -> { v.setTextViewText(R.id.item_label, item.label); item.intentUri?.let { fill.putExtra(LaunchActivity.EXTRA_URI, it) } }
                 is FolderItem.Sub -> { v.setTextViewText(R.id.item_label, item.folder.name); fill.putExtra(LaunchActivity.EXTRA_FOLDER, item.folder.id) }
-                else -> {}
+                is FolderItem.Web, is FolderItem.Widget -> {} // not supported on the home face; HomeItems.visible filters them out
             }
             if (!showLabels) v.setViewVisibility(R.id.item_label, android.view.View.GONE)
             v.setOnClickFillInIntent(R.id.item_icon, fill); v.setOnClickFillInIntent(R.id.item_label, fill)
@@ -100,4 +100,7 @@ object AreaBindings {
     fun bind(c: Context, widgetId: Int, areaId: String) = prefs(c).edit { putString(widgetId.toString(), areaId) }
     fun areaId(c: Context, widgetId: Int): String? = prefs(c).getString(widgetId.toString(), null)
     fun unbind(c: Context, widgetId: Int) = prefs(c).edit { remove(widgetId.toString()) }
+
+    /** Drops bindings that point at areas that no longer exist. */
+    fun unbindAreas(c: Context, areaIds: Set<String>) = prefs(c).edit { prefs(c).all.filterValues { it in areaIds }.keys.forEach { remove(it) } }
 }

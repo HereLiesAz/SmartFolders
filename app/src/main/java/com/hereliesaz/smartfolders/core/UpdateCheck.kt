@@ -6,7 +6,7 @@ import org.json.JSONObject
 data class ReleaseInfo(val tag: String, val name: String, val pageUrl: String, val apkUrl: String?)
 
 object UpdateCheck {
-    /** "v1.2.3", "1.2", "1.2.3.4-beta" -> [1,2,3]; non-numeric parts are ignored; null if no digits lead. */
+    /** "v1.2.3", "1.2", "1.2.3.4-beta" -> [1,2,3,4]; non-numeric parts are ignored; null if no digits lead. */
     fun parseVersion(s: String): List<Int>? {
         val core = s.trim().removePrefix("v").removePrefix("V").takeWhile { it.isDigit() || it == '.' }
         val parts = core.split('.').filter { it.isNotEmpty() }.mapNotNull { it.toIntOrNull() }

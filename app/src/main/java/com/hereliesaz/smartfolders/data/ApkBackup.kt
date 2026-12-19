@@ -10,24 +10,40 @@ import java.io.File
 class ApkBackup(private val root: File) {
     private val manifestFile get() = File(root, "manifest.json")
 
-    fun entries(): List<ApkEntry> = if (manifestFile.exists()) ApkManifest.fromJson(manifestFile.readText()) else emptyList()
+    /** A corrupt manifest is moved aside (not deleted) instead of failing every later backup and removal. */
+    fun entries(): List<ApkEntry> {
+        if (!manifestFile.exists()) return emptyList()
+        return runCatching { ApkManifest.fromJson(manifestFile.readText()) }.getOrElse {
+            runCatching { AtomicFile.move(manifestFile, File(root, "manifest.corrupt-${System.currentTimeMillis()}.json")) }
+            emptyList()
+        }
+    }
 
     fun file(entry: ApkEntry, name: String) = File(File(root, entry.packageName), name)
 
     /** Copies [sources] under root/<pkg>/ and records the entry (replacing any older one for the package). */
     fun store(pkg: String, label: String, versionName: String, versionCode: Long, sources: List<File>): ApkEntry {
         require(sources.isNotEmpty() && sources.all { it.isFile }) { "APK sources missing for $pkg" }
-        val dir = File(root, pkg).apply { deleteRecursively(); mkdirs() }
-        sources.forEach { it.copyTo(File(dir, it.name), overwrite = true) }
-        val entry = ApkEntry(pkg, label, versionName, versionCode, sources.map { it.name })
         root.mkdirs()
-        manifestFile.writeText(ApkManifest.toJson(entries().filter { it.packageName != pkg } + entry))
+        // Copy into a temp dir first so a failed copy (e.g. disk full) never destroys the previous backup.
+        val staging = File(root, ".tmp-$pkg").apply { deleteRecursively(); mkdirs() }
+        val dest = File(root, pkg)
+        val old = File(root, ".old-$pkg")
+        try {
+            sources.forEach { it.copyTo(File(staging, it.name), overwrite = true) }
+            old.deleteRecursively()
+            if (dest.exists()) check(dest.renameTo(old)) { "Could not replace backup for $pkg" }
+            if (!staging.renameTo(dest)) { old.renameTo(dest); error("Could not store backup for $pkg") }
+        } finally { staging.deleteRecursively() }
+        old.deleteRecursively()
+        val entry = ApkEntry(pkg, label, versionName, versionCode, sources.map { it.name })
+        AtomicFile.write(manifestFile, ApkManifest.toJson(entries().filter { it.packageName != pkg } + entry))
         return entry
     }
 
     fun remove(pkg: String) {
+        AtomicFile.write(manifestFile, ApkManifest.toJson(entries().filter { it.packageName != pkg }))
         File(root, pkg).deleteRecursively()
-        manifestFile.writeText(ApkManifest.toJson(entries().filter { it.packageName != pkg }))
     }
 
     companion object {

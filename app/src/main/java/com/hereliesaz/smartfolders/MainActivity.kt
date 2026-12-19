@@ -23,6 +23,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.hereliesaz.smartfolders.ui.AreaContent
+import com.hereliesaz.smartfolders.ui.ChoiceDialog
 import com.hereliesaz.smartfolders.ui.AppCell
 import com.hereliesaz.smartfolders.ui.FolderTheme
 import com.hereliesaz.smartfolders.core.FolderItem
@@ -30,23 +31,58 @@ import com.hereliesaz.smartfolders.core.FolderItem
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (android.os.Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+        // Ask once; after a refusal, repeated prompts only annoy (and Android stops showing them anyway).
+        val prefs = getSharedPreferences("settings", MODE_PRIVATE)
+        if (android.os.Build.VERSION.SDK_INT >= 33 && !prefs.getBoolean("asked_notifications", false) &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            prefs.edit().putBoolean("asked_notifications", true).apply()
             registerForActivityResult(ActivityResultContracts.RequestPermission()) { }.launch(android.Manifest.permission.POST_NOTIFICATIONS)
         }
         setContent { MaterialTheme(colorScheme = com.hereliesaz.smartfolders.ui.appColorScheme()) { Surface(Modifier.fillMaxSize()) { Home() } } }
     }
 
+    /** Bumped on every return to this screen so folders deleted or edited elsewhere never show stale. */
+    private var resumes by mutableIntStateOf(0)
+    override fun onResume() { super.onResume(); resumes++ }
+
     @Composable
     private fun Home() {
         var version by remember { mutableIntStateOf(0) }
         var message by remember { mutableStateOf<String?>(null) }
-        val snap = remember(version) { Graph.snapshot(this) }
+        var restoring by remember { mutableStateOf(false) }
+        var restoreTarget by remember { mutableStateOf<java.io.File?>(null) }
+        val snap = remember(version, resumes) { Graph.snapshot(this) }
+        if (restoring) {
+            val backups = remember { Graph.backups(this) }
+            if (backups.isEmpty()) { message = "No layout backups yet"; restoring = false }
+            else ChoiceDialog("Restore layout", backups, { java.text.DateFormat.getDateTimeInstance().format(java.util.Date(it.name.removePrefix("layout-").removeSuffix(".json").toLong())) },
+                onPick = { restoring = false; restoreTarget = it }, onDismiss = { restoring = false })
+        }
+        restoreTarget?.let { f ->
+            AlertDialog(
+                onDismissRequest = { restoreTarget = null }, title = { Text("Restore this backup?") },
+                text = { Text("Replaces the current layout. The current layout is backed up first, so this can be undone.") },
+                confirmButton = { TextButton({
+                    restoreTarget = null
+                    lifecycleScope.launch {
+                        message = withContext(Dispatchers.IO) { runCatching { Graph.restore(this@MainActivity, f) }.fold({ "Restored" }, { "Restore failed: ${it.message}" }) }
+                        version++
+                    }
+                }) { Text("Restore") } },
+                dismissButton = { TextButton({ restoreTarget = null }) { Text("Cancel") } },
+            )
+        }
         Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Smart Folders", style = MaterialTheme.typography.headlineMedium)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button({ Graph.newFolder(this@MainActivity); version++ }) { Text("New folder") }
                 OutlinedButton({ Graph.newArea(this@MainActivity); version++ }) { Text("New area") }
-                OutlinedButton({ message = "Backed up: ${Graph.backupLayout(this@MainActivity).name}" }) { Text("Backup") }
+                OutlinedButton({
+                    lifecycleScope.launch {
+                        message = withContext(Dispatchers.IO) { runCatching { Graph.backupLayout(this@MainActivity).name }.fold({ "Backed up: $it" }, { "Backup failed: ${it.message}" }) }
+                    }
+                }) { Text("Backup") }
+                OutlinedButton({ restoring = true }) { Text("Restore") }
             }
             var root by remember { mutableStateOf(RootPrefs.enabled(this@MainActivity)) }
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -87,7 +123,7 @@ class MainActivity : ComponentActivity() {
                                 is LawnchairBridge.Result.Ok -> {
                                     val add = LauncherImport.fresh(r.folders, Graph.snapshot(this@MainActivity).folders)
                                     Graph.mutate(this@MainActivity) { it.copy(folders = it.folders + add) }; version++
-                                    "Imported ${add.size} of ${r.folders.size} Lawnchair folders"
+                                    "Imported ${add.size} of ${r.folders.size} Lawnchair folders" + if (r.skippedRows > 0) " (${r.skippedRows} unreadable rows skipped)" else ""
                                 }
                             }
                         }

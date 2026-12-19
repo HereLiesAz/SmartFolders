@@ -6,6 +6,12 @@ import org.json.JSONObject
 object WebWidgets {
     private val schemes = setOf("http", "https")
 
+    /** http(s) and not a loopback/link-local host. */
+    fun isAllowedUrl(url: String): Boolean = runCatching {
+        val u = java.net.URI(url.trim())
+        u.scheme?.lowercase() in schemes && !u.host.isNullOrEmpty() && HostPolicy.isAllowedHost(u.host)
+    }.getOrDefault(false)
+
     fun fullSite(widgetId: String, url: String, title: String): FolderItem.Web = build(widgetId, url, title, emptyList())
 
     /** Only the suggestions the user ticked become selectors. Empty selection = full site. */
@@ -13,8 +19,7 @@ object WebWidgets {
         build(widgetId, url, title, chosen.map { it.selector }.distinct())
 
     private fun build(id: String, url: String, title: String, selectors: List<String>): FolderItem.Web {
-        val scheme = url.substringBefore(":", "").lowercase()
-        require(scheme in schemes) { "Only http(s) URLs are allowed" }
+        require(isAllowedUrl(url)) { "Only http(s) URLs to non-local hosts are allowed" }
         return FolderItem.Web(id, url, title, selectors)
     }
 

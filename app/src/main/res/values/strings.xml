@@ -4,4 +4,6 @@
     <string name="widget_label">Smart Folder</string>
     <string name="web_widget_label">Smart Folder Web</string>
     <string name="area_widget_label">Smart Area</string>
+    <string name="widget_folder_missing">Folder removed</string>
+    <string name="widget_web_missing">Site removed</string>
 </resources>

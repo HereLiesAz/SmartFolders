@@ -7,7 +7,7 @@ Requirement                     | Android reality                         | Desi
 --------------------------------|-----------------------------------------|---------------------------------------------
 Widget that is a folder         | AppWidget = RemoteViews, no nesting     | Home widget = folder face; tap opens FolderActivity (Compose)
 Hold widgets                    | Only an AppWidgetHost can                | FolderActivity hosts an AppWidgetHost
-Hold shortcuts                  | LauncherApps pinned shortcuts           | Receive pin requests, store ShortcutInfo ids
+Hold shortcuts                  | Pinned-shortcut requests go only to the default launcher | ACTION_CREATE_SHORTCUT creators; store label + intent URI
 Launcher's own app drawer       | No third-party API                      | In-app multi-select picker over launcher-activity query
 Match launcher folder style     | No API                                  | Default = Material You dynamic colors (Pixel Launcher source); overridable
 Batch uninstall                 | Silent uninstall impossible             | Queue ACTION_DELETE per app, one user confirm each
@@ -83,3 +83,26 @@ Not done: writing back into Lawnchair (would need its DB; unsafe), reading its f
 - [x] Registered centrally (HereLiesAz/workflows#312) and bound: both contracts were replaced by trackers carrying the registered hashes, and the GitHub Release workflow has published releases 0.1.1 and 0.1.2 with a signed `Smart.Folders-<version>-release.apk`. Play is manual-dispatch only and has not been run: it needs the app created in Play Console, its first bundle uploaded by hand, and `PLAY_SERVICE_ACCOUNT_JSON` set.
 - Secrets to set in the target environment (names only, from policy/workflow-policy.json): KEYSTORE_RAW, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD, and for Play PLAY_SERVICE_ACCOUNT_JSON.
 - Releases are tagged with bare versions (0.1.0), not v0.1.0, and grouped per MAJOR.MINOR.PATCH.
+
+## Audit fixes (two independent audits, 2026-12-19)
+
+Every finding was verified against the code before fixing. Each has a regression test unless it is UI or lifecycle behaviour that needs a device.
+
+- [x] su timeout could never fire (stdout read before wait): output drained on its own thread
+- [x] Nesting depth limit applied to the new leaf, not the real position: `Nesting.addTo`
+- [x] Restore had no UI; now on the home screen, backs up the layout it replaces
+- [x] A corrupt or newer-version layout.json crash-looped every entry point: quarantined, newest backup used
+- [x] Snapshot render had no timeout or error handling; `renderNow` was not unique; snapshot swap not atomic; orphans never deleted
+- [x] APK backup destroyed the old copy before copying; manifest write not atomic; install sessions leaked and failures were silent
+- [x] PWA `start_url` and restored web items not scheme-checked; fetch had no loopback/link-local guard (redirects re-checked)
+- [x] Build ignored injected versionCode/versionName (baseline `versionCode=10202` keeps upgrades monotonic from 0.1.2)
+- [x] Add widget/shortcut and uninstall queue lost state on rotation; screen state is now saveable
+- [x] Folder/area screens scrolled out of reach in landscape: whole screen scrolls
+- [x] Label colour unreadable after choosing a background: auto-contrast
+- [x] Deleting a folder or area left dead home widgets and leaked hosted widget ids: bindings dropped, ids released, placeholder face
+- [x] Sites inside areas could not back a home web widget
+- [x] Home list stale after returning from a folder; PackageManager and file IO moved off the main thread
+- [x] Backup rules exclude APK copies, snapshots, bindings and root mode
+- [x] Accessibility: labels for remove, swatches, glyphs; picker rows are one toggle
+- [x] Docs no longer claim a Java toolchain, pinned shortcuts, or untested features without caveat
+- [ ] Not verified on a device: widget lifecycle, WebView snapshots, PackageInstaller callbacks, root mode, Lawnchair import

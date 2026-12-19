@@ -4,6 +4,7 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import android.content.Intent
+import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
@@ -35,6 +36,17 @@ class ItemAdders(private val activity: ComponentActivity, private val host: Widg
         onItem(FolderItem.Shortcut(pkg, UUID.randomUUID().toString(), name, target.toUri(0)))
     }
 
+    /** Keeps an in-flight widget bind/configure across rotation or process death. */
+    fun saveState(out: Bundle) {
+        pending?.let { (id, c) -> out.putInt(KEY_ID, id); out.putString(KEY_COMPONENT, c.flattenToString()) }
+    }
+
+    fun restoreState(saved: Bundle?) {
+        val id = saved?.getInt(KEY_ID, -1) ?: return
+        val c = saved.getString(KEY_COMPONENT)?.let(ComponentName::unflattenFromString)
+        if (id >= 0 && c != null) pending = id to c
+    }
+
     fun addWidget(p: AppWidgetProviderInfo) {
         val id = host.allocate()
         pending = id to p.provider
@@ -43,6 +55,8 @@ class ItemAdders(private val activity: ComponentActivity, private val host: Widg
 
     fun addShortcut(creator: ComponentName) =
         shortcut.launch(Intent(Intent.ACTION_CREATE_SHORTCUT).setComponent(creator))
+
+    private companion object { const val KEY_ID = "adders_widget_id"; const val KEY_COMPONENT = "adders_widget_component" }
 
     private fun afterBind(id: Int) { host.configureIntent(id)?.let(configure::launch) ?: finish(id) }
 

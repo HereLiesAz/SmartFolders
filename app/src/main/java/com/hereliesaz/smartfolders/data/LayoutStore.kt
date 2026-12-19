@@ -13,8 +13,18 @@ class LayoutStore(private val dir: File, private val keep: Int = 10) {
 
     init { dir.mkdirs() }
 
-    fun load(): LayoutBackup.Snapshot =
-        if (!live.exists()) LayoutBackup.Snapshot(emptyList()) else LayoutBackup.snapshot(live.readText())
+    /**
+     * Never throws on a bad file. An unreadable or newer-version layout is moved aside to
+     * `layout.corrupt-<time>.json` (kept, not deleted) and the newest readable backup is used instead.
+     */
+    fun load(): LayoutBackup.Snapshot {
+        if (!live.exists()) return LayoutBackup.Snapshot(emptyList())
+        return runCatching { LayoutBackup.snapshot(live.readText()) }.getOrElse {
+            runCatching { AtomicFile.move(live, File(dir, "layout.corrupt-${System.currentTimeMillis()}.json")) }
+            backups().firstNotNullOfOrNull { b -> runCatching { LayoutBackup.snapshot(b.readText()) }.getOrNull() }
+                ?: LayoutBackup.Snapshot(emptyList())
+        }
+    }
 
     fun save(snapshot: LayoutBackup.Snapshot) = atomicWrite(live, LayoutBackup.toJson(snapshot))
 
@@ -31,13 +41,14 @@ class LayoutStore(private val dir: File, private val keep: Int = 10) {
         backupDir().listFiles { f -> f.name.matches(Regex("layout-\\d+\\.json")) }.orEmpty()
             .sortedByDescending { it.name.removePrefix("layout-").removeSuffix(".json").toLong() }
 
-    fun restore(file: File): LayoutBackup.Snapshot = LayoutBackup.snapshot(file.readText()).also(::save)
+    /** Replaces the live layout with [file]'s; the layout being replaced is backed up first. */
+    fun restore(file: File): LayoutBackup.Snapshot {
+        val restored = LayoutBackup.snapshot(file.readText())
+        if (live.exists()) runCatching { backup(load()) }
+        return restored.also(::save)
+    }
 
     private fun backupDir() = File(dir, "backups").also { it.mkdirs() }
 
-    private fun atomicWrite(target: File, text: String) {
-        val tmp = File(target.parentFile, target.name + ".tmp")
-        tmp.writeText(text)
-        if (!tmp.renameTo(target)) { target.delete(); check(tmp.renameTo(target)) { "Could not write ${target.name}" } }
-    }
+    private fun atomicWrite(target: File, text: String) = AtomicFile.write(target, text)
 }
