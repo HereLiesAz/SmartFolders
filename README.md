@@ -5,6 +5,9 @@ Smart folder widgets for Android, styled after Pixel Launcher folders (and Lawnc
 ## Features
 
 ~~~
+Screens        First screen lists every folder and area, latest saved first. A new or chosen
+               folder/area opens its own screen with only its options; app-wide options
+               (root mode, updates, Lawnchair, backup/restore) live under Settings.
 Folders        Paginated by default (swipe + dots), scroll optional. Rows/columns per page configurable.
 Areas          Literal regions on a screen. Never collapse, no pagination, scroll opt-in (off by default).
                Home-screen area widget shows apps, shortcuts and sub-folders as a grid of up to 6

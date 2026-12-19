@@ -107,3 +107,9 @@ Every finding was verified against the code before fixing. Each has a regression
 - [x] Docs no longer claim a Java toolchain, pinned shortcuts, or untested features without caveat
 - [x] No test gate on pull requests: `ci.yml` (tests, lint, R8 release build, ci-report) modelled on android-app-template
 - [ ] Not verified on a device: widget lifecycle, WebView snapshots, PackageInstaller callbacks, root mode, Lawnchair import
+
+## Screens and recents
+
+- [x] First screen: one list of folders and areas, latest saved first (`Recents`, stamped in `Graph.mutate`; `ts` in the layout JSON is optional, so older backups still load)
+- [x] New folder / new area and choosing a saved one open that item's own screen; areas no longer render inline on the first screen
+- [x] App-wide options moved to `SettingsActivity`

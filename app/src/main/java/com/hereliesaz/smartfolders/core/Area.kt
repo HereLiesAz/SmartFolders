@@ -16,6 +16,8 @@ data class Area(
     val name: String,
     val items: List<FolderItem> = emptyList(),
     val config: AreaConfig = AreaConfig(),
+    /** Epoch millis of the last change; 0 for layouts saved before this was recorded. */
+    val updatedAt: Long = 0,
 )
 
 /** What an area shows. Non-scrollable areas clip to the grid and report the overflow. */
