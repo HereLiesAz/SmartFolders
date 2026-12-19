@@ -6,7 +6,7 @@ import java.net.HttpURLConnection
 import java.net.InetAddress
 import java.net.URL
 
-/** Minimal capped HTML fetch for element suggestion. http(s) only; run off the main thread. */
+/** Minimal capped HTML fetch for element suggestion. https only; run off the main thread. */
 object WebFetcher {
     const val MAX_BYTES = 2 * 1024 * 1024
 
@@ -31,7 +31,7 @@ object WebFetcher {
     }
 
     private fun requireAllowed(url: String) {
-        require(WebWidgets.isAllowedUrl(url)) { "Only http(s) URLs to non-local hosts are allowed" }
+        require(WebWidgets.isAllowedUrl(url)) { "Only https URLs to non-local hosts are allowed" }
         val host = URL(url).host
         require(InetAddress.getAllByName(host).all(HostPolicy::isAllowed)) { "Host resolves to a local address" }
     }

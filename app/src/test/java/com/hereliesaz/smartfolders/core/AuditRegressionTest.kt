@@ -44,6 +44,7 @@ class AuditRegressionTest {
         listOf("https://localhost/x", "https://127.0.0.1/", "https://[::1]/", "https://169.254.169.254/latest", "https://0.0.0.0/").forEach { assertFalse(it, WebWidgets.isAllowedUrl(it)) }
         listOf("https://example.com/", "https://192.168.1.5/dash").forEach { assertTrue(it, WebWidgets.isAllowedUrl(it)) }
     }
+    @Test fun plainHttpRefusedBecauseAndroidBlocksCleartext() = assertFalse(WebWidgets.isAllowedUrl("http://example.com/"))
     @Test fun nonWebSchemesRefused() {
         listOf("file:///etc/passwd", "javascript:alert(1)", "content://x/y", "intent://x#Intent;end", "ftp://x/").forEach { assertFalse(it, WebWidgets.isAllowedUrl(it)) }
     }
