@@ -19,7 +19,8 @@ object Graph {
     @Synchronized fun snapshot(c: Context): LayoutBackup.Snapshot = cached ?: store(c).load().also { cached = it }
 
     @Synchronized fun mutate(c: Context, fn: (LayoutBackup.Snapshot) -> LayoutBackup.Snapshot) {
-        val next = fn(snapshot(c))
+        val prev = snapshot(c)
+        val next = Recents.stamp(prev, fn(prev), System.currentTimeMillis())
         cached = next
         val app = c.applicationContext
         io.execute {

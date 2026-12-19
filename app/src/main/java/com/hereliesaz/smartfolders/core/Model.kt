@@ -56,4 +56,6 @@ data class Folder(
     val autoName: Boolean = true,
     val items: List<FolderItem> = emptyList(),
     val config: FolderConfig = FolderConfig(),
+    /** Epoch millis of the last change; 0 for layouts saved before this was recorded. */
+    val updatedAt: Long = 0,
 )

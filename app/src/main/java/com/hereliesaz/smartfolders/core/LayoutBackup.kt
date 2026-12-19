@@ -28,15 +28,16 @@ object LayoutBackup {
 
     private fun area(a: Area): JSONObject = JSONObject().put("id", a.id).put("name", a.name)
         .put("rows", a.config.rows).put("columns", a.config.columns).put("scrollable", a.config.scrollable)
-        .put("style", style(a.config.style)).put("items", JSONArray(a.items.map(::item)))
+        .put("style", style(a.config.style)).put("items", JSONArray(a.items.map(::item))).put("ts", a.updatedAt)
 
     private fun area(o: JSONObject) = Area(o.getString("id"), o.getString("name"),
         o.getJSONArray("items").objects().mapNotNull(::item),
-        AreaConfig(o.getInt("rows"), o.getInt("columns"), o.getBoolean("scrollable"), style(o.getJSONObject("style"))))
+        AreaConfig(o.getInt("rows"), o.getInt("columns"), o.getBoolean("scrollable"), style(o.getJSONObject("style"))),
+        o.optLong("ts", 0))
 
     private fun folder(f: Folder): JSONObject = JSONObject()
         .put("id", f.id).put("name", f.name).put("autoName", f.autoName)
-        .put("config", config(f.config)).put("items", JSONArray(f.items.map(::item)))
+        .put("config", config(f.config)).put("items", JSONArray(f.items.map(::item))).put("ts", f.updatedAt)
 
     private fun config(c: FolderConfig) = JSONObject().put("rows", c.rows).put("columns", c.columns)
         .put("mode", c.mode.name).put("style", style(c.style))
@@ -67,6 +68,7 @@ object LayoutBackup {
     private fun folder(o: JSONObject) = Folder(
         id = o.getString("id"), name = o.getString("name"), autoName = o.getBoolean("autoName"),
         config = config(o.getJSONObject("config")), items = o.getJSONArray("items").objects().mapNotNull(::item),
+        updatedAt = o.optLong("ts", 0),
     )
 
     private fun config(o: JSONObject): FolderConfig {
