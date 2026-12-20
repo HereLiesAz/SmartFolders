@@ -1,7 +1,11 @@
 package com.hereliesaz.smartfolders.ui
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.*
@@ -44,15 +48,21 @@ class DragAdd {
  */
 @Composable
 fun AppDrawer(apps: List<AppInfo>, drag: DragAdd, onAdd: (String) -> Unit, onMany: () -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
-    Surface(modifier.fillMaxWidth().height(300.dp), tonalElevation = 6.dp, shadowElevation = 8.dp) {
-        Column(Modifier.padding(horizontal = 12.dp)) {
+    var query by remember { mutableStateOf("") }
+    val shown = remember(apps, query) { com.hereliesaz.smartfolders.core.Selection.filter(apps, query) }
+    // Bottom sheet in the shape of the launcher's own drawer: rounded top, grab handle, search, four columns.
+    Surface(modifier.fillMaxWidth().fillMaxHeight(0.55f), shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), tonalElevation = 6.dp, shadowElevation = 12.dp) {
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            Box(Modifier.padding(top = 10.dp, bottom = 8.dp).size(32.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)).align(Alignment.CenterHorizontally))
+            TextField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = { Text("Search apps") }, singleLine = true, shape = RoundedCornerShape(28.dp),
+                colors = TextFieldDefaults.colors(focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Drag apps into the folder, or tap to add", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
+                Text("Drag into the folder, or tap", Modifier.weight(1f), style = MaterialTheme.typography.labelSmall)
                 TextButton(onMany) { Text("Select many") }
                 TextButton(onClose) { Text("Done") }
             }
-            LazyVerticalGrid(GridCells.Adaptive(72.dp), Modifier.weight(1f)) {
-                items(apps, key = { it.packageName }) { app -> DrawerCell(app, drag, onAdd) }
+            LazyVerticalGrid(GridCells.Fixed(4), Modifier.weight(1f)) {
+                items(shown, key = { it.packageName }) { app -> DrawerCell(app, drag, onAdd) }
             }
         }
     }

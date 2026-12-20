@@ -13,6 +13,12 @@ import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -35,7 +41,7 @@ class AreaActivity : ComponentActivity() {
         widgetHost = WidgetHost(this)
         adders = ItemAdders(this, widgetHost) { Graph.addAreaItems(this, areaId, listOf(it)); version++ }
         adders.restoreState(savedInstanceState)
-        setContent { MaterialTheme(colorScheme = appColorScheme()) { Surface(Modifier.fillMaxSize()) { AreaScreen() } } }
+        setContent { MaterialTheme(colorScheme = appColorScheme()) { Surface(Modifier.fillMaxSize(), color = Color.Transparent) { AreaScreen() } } }
     }
 
     override fun onSaveInstanceState(out: Bundle) { super.onSaveInstanceState(out); adders.saveState(out) }
@@ -62,7 +68,7 @@ class AreaActivity : ComponentActivity() {
 
         if (picking) {
             val current = area.items.filterIsInstance<FolderItem.App>().mapNotNull { a -> apps.firstOrNull { it.packageName == a.packageName } }
-            AppPicker(apps, current, onDone = { pkgs -> picking = false; lifecycleScope.launch { withContext(Dispatchers.IO) { Graph.addAreaItems(this@AreaActivity, areaId, pkgs.map { FolderItem.App(it) }) }; version++ } }, onCancel = { picking = false })
+            Surface(Modifier.fillMaxSize()) { AppPicker(apps, current, onDone = { pkgs -> picking = false; lifecycleScope.launch { withContext(Dispatchers.IO) { Graph.addAreaItems(this@AreaActivity, areaId, pkgs.map { FolderItem.App(it) }) }; version++ } }, onCancel = { picking = false }) }
             return
         }
         if (addingWeb) WebWidgetDialog(onAdd = { Graph.addAreaItems(this, areaId, listOf(it)); com.hereliesaz.smartfolders.web.SnapshotWorker.renderNow(this); version++; addingWeb = false }, onDismiss = { addingWeb = false })
@@ -86,8 +92,11 @@ class AreaActivity : ComponentActivity() {
 
         val style = FolderTheme.resolve(area.config.style)
         val hidden = AreaLayout.view(area).hidden
-        Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).padding(bottom = if (drawer) 300.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { if (drawer) drawer = false else finish() }) {
+        Column(Modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+        Surface(Modifier.widthIn(max = 440.dp).padding(16.dp).pointerInput(Unit) { detectTapGestures { } }, shape = RoundedCornerShape(28.dp), tonalElevation = 3.dp) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text(area.name, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
                 TextButton({ editing = !editing }) { Text(if (editing) "Done" else "Edit") }
@@ -113,10 +122,13 @@ class AreaActivity : ComponentActivity() {
                 TextButton({ deleteAsk = true }) { Text("Delete area") }
             }
         }
+        }
+        }
         if (drawer) {
             val held = area.items.filterIsInstance<FolderItem.App>().map { it.packageName }.toSet()
             AppDrawer(apps.filter { it.packageName !in held }, drag, onAdd = { pkg -> lifecycleScope.launch { withContext(Dispatchers.IO) { Graph.addAreaItems(this@AreaActivity, areaId, listOf(FolderItem.App(pkg))) }; version++ } },
-                onMany = { drawer = false; picking = true }, onClose = { drawer = false }, modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter))
+                onMany = { drawer = false; picking = true }, onClose = { drawer = false }, modifier = Modifier)
+        }
         }
         DragOverlay(drag)
         }

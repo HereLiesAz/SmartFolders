@@ -47,6 +47,7 @@
             android:exported="false" />
         <activity
             android:name=".FolderActivity"
+            android:theme="@style/Theme.TemplateApp.Overlay"
             android:exported="false" />
 
         <activity
@@ -82,6 +83,7 @@
 
         <activity
             android:name=".AreaActivity"
+            android:theme="@style/Theme.TemplateApp.Overlay"
             android:exported="false" />
 
         <activity

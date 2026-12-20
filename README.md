@@ -15,7 +15,7 @@ Areas          Literal regions on a screen. Never collapse, no pagination, scrol
 Smart          Auto-suggest apps from a folder's contents; auto-name from dominant category.
 Nesting        Folders in folders (max depth 4), cycle-safe.
 Contents       Apps, legacy shortcuts, hosted app widgets, websites/PWAs (whole or chosen elements).
-Adding apps   Pixel-launcher style: the "+" tile opens a drawer; long-press and drag an icon into the grid (or tap it). "Select many" opens the icon-grid multi-select picker with search and "add suggested".
+Adding apps   Floating over the launcher like a launcher folder: scrim, rounded card, and a launcher-drawer-style sheet (search, 4 columns). Long-press and drag an icon into the card, or tap it. "Select many" opens the icon-grid picker. Real launcher folders sync in from Lawnchair (below).
 Style          Material You defaults matching the launcher; override colors, radius, icon scale, labels.
 Batch ops      Uninstall all contained apps (one system confirmation each), APK backup + reinstall.
 Lawnchair      Detect, open settings. Mirror its real folders into ours, additively: with root, or root-free from a Lawnchair backup file (its launcher.db). The import is unit-tested
