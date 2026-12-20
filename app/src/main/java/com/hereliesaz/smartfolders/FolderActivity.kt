@@ -129,6 +129,8 @@ class FolderActivity : ComponentActivity() {
         var widgetList by rememberSaveable { mutableStateOf(false) }
         var shortcutList by rememberSaveable { mutableStateOf(false) }
         var deleteAsk by rememberSaveable { mutableStateOf(false) }
+        var drawer by rememberSaveable { mutableStateOf(false) }
+        val drag = remember { DragAdd() }
         val v = version
         val folder = remember(trail, v) { FolderTree.find(Graph.snapshot(this).folders, trail.last()) }
         // PackageManager is queried off the main thread, and again after returning (installs/uninstalls).
@@ -170,13 +172,14 @@ class FolderActivity : ComponentActivity() {
 
         val style = FolderTheme.resolve(folder.config.style)
         val allPkgs = Nesting.allPackages(folder)
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).padding(bottom = if (drawer) 300.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text(folder.name, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
                 TextButton({ editing = !editing }) { Text(if (editing) "Done" else "Edit") }
                 TextButton({ settings = true }) { Text("Settings") }
             }
-            FolderContent(folder.config, folder.items, onRemove = if (editing) ({ Graph.removeItem(this@FolderActivity, folder.id, it.id); version++ }) else null, onAdd = { picking = true }) { item ->
+            FolderContent(folder.config, folder.items, modifier = drag.target(Modifier, MaterialTheme.colorScheme.primary), onRemove = if (editing) ({ Graph.removeItem(this@FolderActivity, folder.id, it.id); version++ }) else null, onAdd = { drawer = true }) { item ->
                 when (item) {
                     is FolderItem.App -> AppCell(item.packageName, style, ::open)
                     is FolderItem.Shortcut -> ShortcutCell(item, style, ::open)
@@ -206,6 +209,13 @@ class FolderActivity : ComponentActivity() {
                 OutlinedButton({ confirmUninstall = true }, enabled = allPkgs.isNotEmpty()) { Text("Uninstall all") }
                 TextButton({ deleteAsk = true }) { Text("Delete folder") }
             }
+        }
+        if (drawer) {
+            val held = folder.items.filterIsInstance<FolderItem.App>().map { it.packageName }.toSet()
+            AppDrawer(apps.filter { it.packageName !in held }, drag, onAdd = { pkg -> lifecycleScope.launch { withContext(Dispatchers.IO) { Graph.addApps(this@FolderActivity, folder.id, listOf(pkg)) }; version++ } },
+                onMany = { drawer = false; picking = true }, onClose = { drawer = false }, modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter))
+        }
+        DragOverlay(drag)
         }
     }
 

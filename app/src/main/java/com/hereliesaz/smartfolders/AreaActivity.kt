@@ -53,6 +53,8 @@ class AreaActivity : ComponentActivity() {
         var widgetList by rememberSaveable { mutableStateOf(false) }
         var shortcutList by rememberSaveable { mutableStateOf(false) }
         var deleteAsk by rememberSaveable { mutableStateOf(false) }
+        var drawer by rememberSaveable { mutableStateOf(false) }
+        val drag = remember { DragAdd() }
         val v = version
         val area = remember(v) { Graph.snapshot(this).areas.firstOrNull { it.id == areaId } }
         val apps by produceState(emptyList<AppInfo>(), appsVersion) { value = withContext(Dispatchers.IO) { AppRepository(this@AreaActivity).launchable() } }
@@ -84,13 +86,14 @@ class AreaActivity : ComponentActivity() {
 
         val style = FolderTheme.resolve(area.config.style)
         val hidden = AreaLayout.view(area).hidden
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).padding(bottom = if (drawer) 300.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text(area.name, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
                 TextButton({ editing = !editing }) { Text(if (editing) "Done" else "Edit") }
                 TextButton({ settings = true }) { Text("Settings") }
             }
-            AreaContent(area, onRemove = if (editing) ({ Graph.removeAreaItem(this@AreaActivity, areaId, it.id); version++ }) else null, onAdd = { picking = true }) { item ->
+            AreaContent(area, modifier = drag.target(Modifier, MaterialTheme.colorScheme.primary), onRemove = if (editing) ({ Graph.removeAreaItem(this@AreaActivity, areaId, it.id); version++ }) else null, onAdd = { drawer = true }) { item ->
                 when (item) {
                     is FolderItem.App -> AppCell(item.packageName, style, { runCatching { startActivity(it) } })
                     is FolderItem.Shortcut -> ShortcutCell(item, style, { runCatching { startActivity(it) } })
@@ -103,12 +106,19 @@ class AreaActivity : ComponentActivity() {
             }
             if (hidden > 0) Text("$hidden more not shown: enable scrolling or add rows in Settings", style = MaterialTheme.typography.labelMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (!AreaLayout.hasRoom(area)) Button({ picking = true }) { Text("Add apps") }
+                if (!AreaLayout.hasRoom(area)) Button({ drawer = true }) { Text("Add apps") }
                 OutlinedButton({ addingWeb = true }) { Text("Add website") }
                 OutlinedButton({ widgetList = true }) { Text("Add widget") }
                 OutlinedButton({ shortcutList = true }) { Text("Add shortcut") }
                 TextButton({ deleteAsk = true }) { Text("Delete area") }
             }
+        }
+        if (drawer) {
+            val held = area.items.filterIsInstance<FolderItem.App>().map { it.packageName }.toSet()
+            AppDrawer(apps.filter { it.packageName !in held }, drag, onAdd = { pkg -> lifecycleScope.launch { withContext(Dispatchers.IO) { Graph.addAreaItems(this@AreaActivity, areaId, listOf(FolderItem.App(pkg))) }; version++ } },
+                onMany = { drawer = false; picking = true }, onClose = { drawer = false }, modifier = Modifier.align(androidx.compose.ui.Alignment.BottomCenter))
+        }
+        DragOverlay(drag)
         }
     }
 
