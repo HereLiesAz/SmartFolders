@@ -18,7 +18,7 @@ Contents       Apps, legacy shortcuts, hosted app widgets, websites/PWAs (whole 
 Adding apps   Pixel-launcher style: the "+" tile opens a drawer; long-press and drag an icon into the grid (or tap it). "Select many" opens the icon-grid multi-select picker with search and "add suggested".
 Style          Material You defaults matching the launcher; override colors, radius, icon scale, labels.
 Batch ops      Uninstall all contained apps (one system confirmation each), APK backup + reinstall.
-Lawnchair      Detect, open settings, import its folders (root, read-only). The import is unit-tested
+Lawnchair      Detect, open settings. Mirror its real folders into ours, additively: with root, or root-free from a Lawnchair backup file (its launcher.db). The import is unit-tested
                against realistic output and has not been run on a device.
 Updates        Daily check of GitHub Releases; notification when a newer release exists.
 Releases       Built, signed and published by HereLiesAz/workflows (GitHub Release APK; Play AAB on manual dispatch).

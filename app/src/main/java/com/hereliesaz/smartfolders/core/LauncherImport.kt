@@ -64,4 +64,26 @@ object LauncherImport {
         val have = existing.map(::key).toSet()
         return imported.filter { key(it) !in have }
     }
+
+    /** Result of folding launcher folders into ours. */
+    data class Merged(val folders: List<Folder>, val newFolders: Int, val newApps: Int)
+
+    /**
+     * Mirror, additive: a launcher folder whose name matches one of our top-level folders contributes the apps
+     * we lack (appended, our order and non-app items untouched); an unmatched one becomes a new folder.
+     * Nothing is removed, so re-running after dragging more apps into the launcher folder is safe and idempotent.
+     */
+    fun merge(imported: List<Folder>, existing: List<Folder>): Merged {
+        val out = existing.toMutableList()
+        var nf = 0; var na = 0
+        for (imp in imported) {
+            val impPkgs = imp.items.filterIsInstance<FolderItem.App>().map { it.packageName }
+            val at = out.indexOfFirst { it.name == imp.name }
+            if (at < 0) { out += imp; nf++; continue }
+            val have = out[at].items.filterIsInstance<FolderItem.App>().map { it.packageName }.toSet()
+            val add = impPkgs.filter { it !in have }
+            if (add.isNotEmpty()) { out[at] = out[at].copy(items = out[at].items + add.map { FolderItem.App(it) }); na += add.size }
+        }
+        return Merged(out, nf, na)
+    }
 }

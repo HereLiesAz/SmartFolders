@@ -3,6 +3,7 @@ package com.hereliesaz.smartfolders
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.verticalScroll
@@ -16,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import com.hereliesaz.smartfolders.data.Graph
 import com.hereliesaz.smartfolders.data.RootPrefs
 import com.hereliesaz.smartfolders.data.LawnchairBridge
+import com.hereliesaz.smartfolders.data.LawnchairBackupReader
 import com.hereliesaz.smartfolders.data.UpdateChecker
 import androidx.activity.result.contract.ActivityResultContracts
 import com.hereliesaz.smartfolders.core.LauncherImport
@@ -40,6 +42,13 @@ class SettingsActivity : ComponentActivity() {
     private var resumes by mutableIntStateOf(0)
     override fun onResume() { super.onResume(); resumes++ }
 
+    /** Folds launcher folders into ours (additive mirror) and says what changed. */
+    private fun applySync(r: LawnchairBridge.Result.Ok): String {
+        var m = LauncherImport.Merged(emptyList(), 0, 0)
+        Graph.mutate(this) { snap -> m = LauncherImport.merge(r.folders, snap.folders); snap.copy(folders = m.folders) }
+        return "Synced: ${m.newFolders} new folders, ${m.newApps} apps added" + if (r.skippedRows > 0) " (${r.skippedRows} unreadable rows skipped)" else ""
+    }
+
     @Composable
     private fun Home() {
         var version by remember { mutableIntStateOf(0) }
@@ -47,6 +56,16 @@ class SettingsActivity : ComponentActivity() {
         var restoring by remember { mutableStateOf(false) }
         var restoreTarget by remember { mutableStateOf<java.io.File?>(null) }
         val snap = remember(version, resumes) { Graph.snapshot(this) }
+        val pickBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) lifecycleScope.launch {
+                message = "Reading backup…"
+                message = when (val r = withContext(Dispatchers.IO) { LawnchairBackupReader.read(this@SettingsActivity, uri) }) {
+                    is LawnchairBridge.Result.Failed -> r.reason
+                    is LawnchairBridge.Result.Ok -> applySync(r)
+                }
+                version++
+            }
+        }
         if (restoring) {
             val backups = remember { Graph.backups(this) }
             if (backups.isEmpty()) { message = "No layout backups yet"; restoring = false }
@@ -113,15 +132,13 @@ class SettingsActivity : ComponentActivity() {
                             val r = withContext(Dispatchers.IO) { LawnchairBridge.readFolders(lawn) }
                             message = when (r) {
                                 is LawnchairBridge.Result.Failed -> r.reason
-                                is LawnchairBridge.Result.Ok -> {
-                                    val add = LauncherImport.fresh(r.folders, Graph.snapshot(this@SettingsActivity).folders)
-                                    Graph.mutate(this@SettingsActivity) { it.copy(folders = it.folders + add) }; version++
-                                    "Imported ${add.size} of ${r.folders.size} Lawnchair folders" + if (r.skippedRows > 0) " (${r.skippedRows} unreadable rows skipped)" else ""
-                                }
+                                is LawnchairBridge.Result.Ok -> { version++; applySync(r) }
                             }
                         }
-                    }) { Text("Import its folders (root)") }
+                    }) { Text("Sync folders (root)") }
+                    OutlinedButton({ pickBackup.launch(arrayOf("application/zip", "application/x-zip", "application/octet-stream")) }) { Text("Sync from backup file") }
                 }
+                Text("Drag apps into the folder in Lawnchair as usual, back up there (Layout and settings), then sync. Apps are added here; none are removed.", style = MaterialTheme.typography.labelSmall)
             }
             message?.let { Text(it, style = MaterialTheme.typography.labelMedium) }
         }
