@@ -1,9 +1,7 @@
 package com.hereliesaz.smartfolders.core
 
-import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
+import org.junit.Assert.*
+import org.junit.Test
 
 class AddSlotTest {
     private fun apps(n: Int) = List(n) { FolderItem.App("p$it") }
