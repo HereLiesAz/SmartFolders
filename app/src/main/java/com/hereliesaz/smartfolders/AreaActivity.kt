@@ -35,6 +35,8 @@ class AreaActivity : ComponentActivity() {
     private lateinit var widgetHost: WidgetHost
     private lateinit var adders: ItemAdders
     private var version by mutableIntStateOf(0)
+    /** Why a move was refused, shown under the grid. */
+    private var note by mutableStateOf<String?>(null)
     private var areaId = ""
     private var appsVersion by mutableIntStateOf(0)
 
@@ -153,6 +155,7 @@ class AreaActivity : ComponentActivity() {
                     }
                 }
             }
+            note?.let { Text(it, style = MaterialTheme.typography.labelMedium) }
             if (hidden > 0) Text("$hidden more not shown: enable scrolling or add rows in Settings", style = MaterialTheme.typography.labelMedium)
         }
         }
