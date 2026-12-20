@@ -54,7 +54,7 @@ object LauncherImport {
         return rows.filter { it.itemType == TYPE_FOLDER }.sortedBy { it.id }.mapNotNull { f ->
             val pkgs = byFolder[f.id].orEmpty().sortedBy { it.id }.mapNotNull { packageOf(it.intent) }.distinct()
             if (pkgs.isEmpty()) null
-            else Folder(newId(), f.title.ifBlank { "Folder" }, autoName = f.title.isBlank(), items = pkgs.map { FolderItem.App(it) })
+            else Folder(newId(), f.title.ifBlank { "Folder" }, autoName = f.title.isBlank(), items = pkgs.map { FolderItem.App(it) }, launcherId = "lawnchair:${f.id}")
         }
     }
 
@@ -69,20 +69,29 @@ object LauncherImport {
     data class Merged(val folders: List<Folder>, val newFolders: Int, val newApps: Int)
 
     /**
-     * Mirror, additive: a launcher folder whose name matches one of our top-level folders contributes the apps
-     * we lack (appended, our order and non-app items untouched); an unmatched one becomes a new folder.
-     * Nothing is removed, so re-running after dragging more apps into the launcher folder is safe and idempotent.
+     * Mirror, additive. An imported folder finds its counterpart by [Folder.launcherId] first. Failing that, a
+     * folder the user actually named adopts our one same-named, not-yet-linked folder, but only when that name is
+     * unique on both sides: unnamed launcher folders all import as "Folder", and matching those by name once
+     * poured every unnamed folder's apps into a single one. Anything unmatched becomes a new folder.
+     * Matched folders gain the apps they lack (appended; our order and non-app items untouched). Nothing is removed,
+     * so re-running is safe and idempotent.
      */
     fun merge(imported: List<Folder>, existing: List<Folder>): Merged {
         val out = existing.toMutableList()
+        val namedCount = imported.filter { !it.autoName }.groupingBy { it.name }.eachCount()
         var nf = 0; var na = 0
         for (imp in imported) {
             val impPkgs = imp.items.filterIsInstance<FolderItem.App>().map { it.packageName }
-            val at = out.indexOfFirst { it.name == imp.name }
+            var at = imp.launcherId?.let { id -> out.indexOfFirst { it.launcherId == id } } ?: -1
+            if (at < 0 && !imp.autoName && namedCount[imp.name] == 1) {
+                val same = out.indices.filter { out[it].name == imp.name && out[it].launcherId == null }
+                if (same.size == 1) at = same.single()
+            }
             if (at < 0) { out += imp; nf++; continue }
             val have = out[at].items.filterIsInstance<FolderItem.App>().map { it.packageName }.toSet()
             val add = impPkgs.filter { it !in have }
-            if (add.isNotEmpty()) { out[at] = out[at].copy(items = out[at].items + add.map { FolderItem.App(it) }); na += add.size }
+            out[at] = out[at].copy(items = out[at].items + add.map { FolderItem.App(it) }, launcherId = out[at].launcherId ?: imp.launcherId)
+            na += add.size
         }
         return Merged(out, nf, na)
     }
