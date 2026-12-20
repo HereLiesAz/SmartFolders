@@ -176,7 +176,7 @@ class FolderActivity : ComponentActivity() {
                 TextButton({ editing = !editing }) { Text(if (editing) "Done" else "Edit") }
                 TextButton({ settings = true }) { Text("Settings") }
             }
-            FolderContent(folder.config, folder.items, onRemove = if (editing) ({ Graph.removeItem(this@FolderActivity, folder.id, it.id); version++ }) else null) { item ->
+            FolderContent(folder.config, folder.items, onRemove = if (editing) ({ Graph.removeItem(this@FolderActivity, folder.id, it.id); version++ }) else null, onAdd = { picking = true }) { item ->
                 when (item) {
                     is FolderItem.App -> AppCell(item.packageName, style, ::open)
                     is FolderItem.Shortcut -> ShortcutCell(item, style, ::open)
@@ -188,7 +188,6 @@ class FolderActivity : ComponentActivity() {
             note?.let { Text(it, style = MaterialTheme.typography.labelMedium) }
             queue?.let { q -> if (q.done) Text("Uninstalled ${q.removed.size}, kept ${q.kept.size}", style = MaterialTheme.typography.labelMedium) }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Button({ picking = true }) { Text("Add apps") }
                 OutlinedButton({ addingWeb = true }) { Text("Add website") }
                 OutlinedButton({ widgetList = true }) { Text("Add widget") }
                 OutlinedButton({ shortcutList = true }) { Text("Add shortcut") }

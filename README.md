@@ -15,7 +15,7 @@ Areas          Literal regions on a screen. Never collapse, no pagination, scrol
 Smart          Auto-suggest apps from a folder's contents; auto-name from dominant category.
 Nesting        Folders in folders (max depth 4), cycle-safe.
 Contents       Apps, legacy shortcuts, hosted app widgets, websites/PWAs (whole or chosen elements).
-Picker         Multi-select with search and "add suggested".
+Picker         Launcher-style icon grid: tap to toggle, search, "add suggested". Opened from the "+" tile that ends every folder and area grid.
 Style          Material You defaults matching the launcher; override colors, radius, icon scale, labels.
 Batch ops      Uninstall all contained apps (one system confirmation each), APK backup + reinstall.
 Lawnchair      Detect, open settings, import its folders (root, read-only). The import is unit-tested

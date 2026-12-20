@@ -90,7 +90,7 @@ class AreaActivity : ComponentActivity() {
                 TextButton({ editing = !editing }) { Text(if (editing) "Done" else "Edit") }
                 TextButton({ settings = true }) { Text("Settings") }
             }
-            AreaContent(area, onRemove = if (editing) ({ Graph.removeAreaItem(this@AreaActivity, areaId, it.id); version++ }) else null) { item ->
+            AreaContent(area, onRemove = if (editing) ({ Graph.removeAreaItem(this@AreaActivity, areaId, it.id); version++ }) else null, onAdd = { picking = true }) { item ->
                 when (item) {
                     is FolderItem.App -> AppCell(item.packageName, style, { runCatching { startActivity(it) } })
                     is FolderItem.Shortcut -> ShortcutCell(item, style, { runCatching { startActivity(it) } })
@@ -103,7 +103,7 @@ class AreaActivity : ComponentActivity() {
             }
             if (hidden > 0) Text("$hidden more not shown: enable scrolling or add rows in Settings", style = MaterialTheme.typography.labelMedium)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Button({ picking = true }) { Text("Add apps") }
+                if (!AreaLayout.hasRoom(area)) Button({ picking = true }) { Text("Add apps") }
                 OutlinedButton({ addingWeb = true }) { Text("Add website") }
                 OutlinedButton({ widgetList = true }) { Text("Add widget") }
                 OutlinedButton({ shortcutList = true }) { Text("Add shortcut") }

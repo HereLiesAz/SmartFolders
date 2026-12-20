@@ -31,4 +31,7 @@ object AreaLayout {
         for (item in area.items) { if (placer.place(item) == null) break; shown.add(item) }
         return AreaView(shown, area.items.size - shown.size)
     }
+
+    /** True when a one-cell "+" tile still fits after every item. */
+    fun hasRoom(area: Area): Boolean = view(area.copy(items = AddSlot.withSlot(area.items))).hidden == 0
 }
