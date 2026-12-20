@@ -140,6 +140,7 @@ class FolderActivity : ComponentActivity() {
         var deleteAsk by rememberSaveable { mutableStateOf(false) }
         var drawer by rememberSaveable { mutableStateOf(intent.getBooleanExtra(EXTRA_OPEN_DRAWER, false)) }
         val drag = remember { DragAdd() }
+        val move = remember { MoveDrag() }
         val v = version
         val folder = remember(trail, v) { FolderTree.find(Graph.snapshot(this).folders, trail.last()) }
         // PackageManager is queried off the main thread, and again after returning (installs/uninstalls).
@@ -187,6 +188,23 @@ class FolderActivity : ComponentActivity() {
                 dismissButton = { TextButton({ removing = null }) { Text("Cancel") } },
             )
         }
+        val here: Place = Place.InFolder(folder.id)
+        SideEffect {
+            fun doMove(item: FolderItem, to: Place, index: Int?) { note = Graph.moveItem(this@FolderActivity, here, item.id, to, index); version++ }
+            move.onFinish = { item, moved ->
+                if (!moved) removing = item
+                else when (val t = move.target(folder.items)) {
+                    DropTarget.Remove -> removing = item
+                    is DropTarget.Destination -> doMove(item, t.place, null)
+                    is DropTarget.Cell -> when (val a = DropTargets.onCell(item, t.item, folder.items, here)) {
+                        is DropTargets.Action.ReorderTo -> doMove(item, here, a.index)
+                        is DropTargets.Action.MoveInto -> doMove(item, a.place, null)
+                        DropTargets.Action.None -> {}
+                    }
+                    DropTarget.Miss -> {}
+                }
+            }
+        }
         val style = FolderTheme.resolve(folder.config.style)
         val allPkgs = Nesting.allPackages(folder)
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { if (drawer) drawer = false else finish() }) {
@@ -220,13 +238,13 @@ class FolderActivity : ComponentActivity() {
                     }
                 }
             }
-            FolderContent(folder.config, folder.items, modifier = drag.target(Modifier, MaterialTheme.colorScheme.primary), onRemove = { Graph.removeItem(this@FolderActivity, folder.id, it.id); version++ }, onAdd = { drawer = true }) { item ->
+            FolderContent(folder.config, folder.items, modifier = drag.target(Modifier, MaterialTheme.colorScheme.primary), onRemove = { Graph.removeItem(this@FolderActivity, folder.id, it.id); version++ }, onAdd = { drawer = true }, mover = move) { item ->
                 when (item) {
-                    is FolderItem.App -> AppCell(item.packageName, style, ::open, onLongClick = { removing = item })
-                    is FolderItem.Shortcut -> ShortcutCell(item, style, ::open, onLongClick = { removing = item })
+                    is FolderItem.App -> AppCell(item.packageName, style, ::open)
+                    is FolderItem.Shortcut -> ShortcutCell(item, style, ::open)
                     is FolderItem.Web -> WebCell(item)
                     is FolderItem.Widget -> HostedWidgetCell(item.appWidgetId, widgetHost)
-                    is FolderItem.Sub -> SubFolderCell(item.folder.name, style, onLongClick = { removing = item }) { trail = trail + item.folder.id }
+                    is FolderItem.Sub -> SubFolderCell(item.folder.name, style) { trail = trail + item.folder.id }
                 }
             }
             note?.let { Text(it, style = MaterialTheme.typography.labelMedium) }
@@ -241,6 +259,14 @@ class FolderActivity : ComponentActivity() {
         }
         }
         DragOverlay(drag)
+        MoveTray(move, buildList {
+            if (trail.size > 1) FolderTree.find(Graph.snapshot(this@FolderActivity).folders, trail[trail.size - 2])?.let { add(Place.InFolder(it.id) to "Up: ${it.name}") }
+            Graph.snapshot(this@FolderActivity).let { sn ->
+                sn.folders.filter { it.id != folder.id }.forEach { add(Place.InFolder(it.id) to it.name) }
+                sn.areas.forEach { add(Place.InArea(it.id) to it.name) }
+            }
+        }.take(24))
+        MoveOverlay(move)
         }
     }
 
