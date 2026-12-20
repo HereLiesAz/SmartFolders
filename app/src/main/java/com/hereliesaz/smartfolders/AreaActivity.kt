@@ -55,12 +55,12 @@ class AreaActivity : ComponentActivity() {
     private fun AreaScreen() {
         var picking by rememberSaveable { mutableStateOf(false) }
         var addingWeb by rememberSaveable { mutableStateOf(false) }
-        var settings by rememberSaveable { mutableStateOf(false) }
+        var settings by rememberSaveable { mutableStateOf(intent.getBooleanExtra(EXTRA_OPEN_SETTINGS, false)) }
         var editing by rememberSaveable { mutableStateOf(false) }
         var widgetList by rememberSaveable { mutableStateOf(false) }
         var shortcutList by rememberSaveable { mutableStateOf(false) }
         var deleteAsk by rememberSaveable { mutableStateOf(false) }
-        var drawer by rememberSaveable { mutableStateOf(false) }
+        var drawer by rememberSaveable { mutableStateOf(intent.getBooleanExtra(EXTRA_OPEN_DRAWER, false)) }
         val drag = remember { DragAdd() }
         val v = version
         val area = remember(v) { Graph.snapshot(this).areas.firstOrNull { it.id == areaId } }
@@ -135,5 +135,7 @@ class AreaActivity : ComponentActivity() {
         }
     }
 
-    companion object { const val EXTRA_AREA_ID = "area_id" }
+    companion object { const val EXTRA_AREA_ID = "area_id"
+        const val EXTRA_OPEN_DRAWER = "open_drawer"
+        const val EXTRA_OPEN_SETTINGS = "open_settings" }
 }

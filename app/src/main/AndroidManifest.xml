@@ -58,6 +58,7 @@
 
         <activity
             android:name=".widget.AreaWidgetConfigActivity"
+            android:theme="@style/Theme.TemplateApp.Overlay"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
@@ -88,6 +89,7 @@
 
         <activity
             android:name=".widget.FolderWidgetConfigActivity"
+            android:theme="@style/Theme.TemplateApp.Overlay"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />

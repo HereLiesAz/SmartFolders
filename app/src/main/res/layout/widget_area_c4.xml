@@ -12,4 +12,17 @@
         android:numColumns="4"
         android:horizontalSpacing="2dp"
         android:verticalSpacing="2dp" />
+
+    <TextView
+        android:id="@+id/area_add"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_gravity="bottom|end"
+        android:background="@drawable/widget_bg"
+        android:contentDescription="Add apps"
+        android:gravity="center"
+        android:text="+"
+        android:textColor="#FFFFFFFF"
+        android:textSize="18sp"
+        android:visibility="gone" />
 </FrameLayout>

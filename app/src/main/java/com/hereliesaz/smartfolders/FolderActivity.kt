@@ -130,12 +130,12 @@ class FolderActivity : ComponentActivity() {
         var picking by rememberSaveable { mutableStateOf(false) }
         var confirmUninstall by rememberSaveable { mutableStateOf(false) }
         var addingWeb by rememberSaveable { mutableStateOf(false) }
-        var settings by rememberSaveable { mutableStateOf(false) }
+        var settings by rememberSaveable { mutableStateOf(intent.getBooleanExtra(EXTRA_OPEN_SETTINGS, false)) }
         var editing by rememberSaveable { mutableStateOf(false) }
         var widgetList by rememberSaveable { mutableStateOf(false) }
         var shortcutList by rememberSaveable { mutableStateOf(false) }
         var deleteAsk by rememberSaveable { mutableStateOf(false) }
-        var drawer by rememberSaveable { mutableStateOf(false) }
+        var drawer by rememberSaveable { mutableStateOf(intent.getBooleanExtra(EXTRA_OPEN_DRAWER, false)) }
         val drag = remember { DragAdd() }
         val v = version
         val folder = remember(trail, v) { FolderTree.find(Graph.snapshot(this).folders, trail.last()) }
@@ -231,5 +231,7 @@ class FolderActivity : ComponentActivity() {
         }
     }
 
-    companion object { const val EXTRA_FOLDER_ID = "folder_id" }
+    companion object { const val EXTRA_FOLDER_ID = "folder_id"
+        const val EXTRA_OPEN_DRAWER = "open_drawer"
+        const val EXTRA_OPEN_SETTINGS = "open_settings" }
 }

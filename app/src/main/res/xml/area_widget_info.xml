@@ -6,6 +6,7 @@
     android:targetCellHeight="2"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0"
+    android:widgetFeatures="reconfigurable"
     android:configure="com.hereliesaz.smartfolders.widget.AreaWidgetConfigActivity"
     android:initialLayout="@layout/widget_area_c4"
     android:widgetCategory="home_screen" />
