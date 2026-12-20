@@ -65,4 +65,6 @@ data class Folder(
     /** Epoch millis of the last change; 0 for layouts saved before this was recorded. */
     val updatedAt: Long = 0,
     val smart: SmartRule? = null,
+    /** Which launcher folder this mirrors (e.g. "lawnchair:42"); null for folders made here. Lets a sync find its folder even if both are unnamed. */
+    val launcherId: String? = null,
 )

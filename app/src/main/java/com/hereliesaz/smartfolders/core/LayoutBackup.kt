@@ -38,6 +38,7 @@ object LayoutBackup {
     private fun folder(f: Folder): JSONObject = JSONObject()
         .put("id", f.id).put("name", f.name).put("autoName", f.autoName)
         .put("config", config(f.config)).put("items", JSONArray(f.items.map(::item))).put("ts", f.updatedAt)
+        .put("launcherId", f.launcherId ?: JSONObject.NULL)
         .put("smart", f.smart?.let { JSONObject().put("category", it.category.name).put("excluded", JSONArray(it.excluded.sorted())) } ?: JSONObject.NULL)
 
     private fun config(c: FolderConfig) = JSONObject().put("rows", c.rows).put("columns", c.columns)
@@ -70,6 +71,7 @@ object LayoutBackup {
         id = o.getString("id"), name = o.getString("name"), autoName = o.getBoolean("autoName"),
         config = config(o.getJSONObject("config")), items = o.getJSONArray("items").objects().mapNotNull(::item),
         updatedAt = o.optLong("ts", 0),
+        launcherId = if (o.isNull("launcherId")) null else o.optString("launcherId").ifEmpty { null },
         smart = o.optJSONObject("smart")?.let { sm ->
             // An unknown or OTHER category (hand-edited, or from a newer build) drops the rule, never the folder.
             runCatching { AppCategory.valueOf(sm.getString("category")) }.getOrNull()?.takeIf { it != AppCategory.OTHER }
