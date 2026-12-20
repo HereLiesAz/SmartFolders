@@ -20,6 +20,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -56,7 +58,8 @@ class AreaActivity : ComponentActivity() {
         var picking by rememberSaveable { mutableStateOf(false) }
         var addingWeb by rememberSaveable { mutableStateOf(false) }
         var settings by rememberSaveable { mutableStateOf(intent.getBooleanExtra(EXTRA_OPEN_SETTINGS, false)) }
-        var editing by rememberSaveable { mutableStateOf(false) }
+        var menu by rememberSaveable { mutableStateOf(false) }
+        var removing by remember { mutableStateOf<FolderItem?>(null) }
         var widgetList by rememberSaveable { mutableStateOf(false) }
         var shortcutList by rememberSaveable { mutableStateOf(false) }
         var deleteAsk by rememberSaveable { mutableStateOf(false) }
@@ -91,6 +94,14 @@ class AreaActivity : ComponentActivity() {
             dismissButton = { TextButton({ deleteAsk = false }) { Text("Cancel") } },
         )
 
+        removing?.let { item ->
+            AlertDialog(
+                onDismissRequest = { removing = null }, title = { Text("Remove ${labelFor(item)}?") },
+                text = { Text(if (item is FolderItem.App) "It stays installed; it just leaves this area." else "It leaves this area.") },
+                confirmButton = { TextButton({ removing = null; Graph.removeAreaItem(this@AreaActivity, areaId, item.id); version++ }) { Text("Remove") } },
+                dismissButton = { TextButton({ removing = null }) { Text("Cancel") } },
+            )
+        }
         val style = FolderTheme.resolve(area.config.style)
         val hidden = AreaLayout.view(area).hidden
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { if (drawer) drawer = false else finish() }) {
@@ -100,28 +111,31 @@ class AreaActivity : ComponentActivity() {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text(area.name, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
-                TextButton({ editing = !editing }) { Text(if (editing) "Done" else "Edit") }
-                TextButton({ settings = true }) { Text("Settings") }
+                Box {
+                    IconButton({ menu = true }) { Text("\u22EE", Modifier.semantics { contentDescription = "More options" }, style = MaterialTheme.typography.titleLarge) }
+                    DropdownMenu(menu, { menu = false }) {
+                        @Composable fun entry(label: String, run: () -> Unit) = DropdownMenuItem(text = { Text(label) }, onClick = { menu = false; run() })
+                        entry("Add apps") { drawer = true }
+                        entry("Add website") { addingWeb = true }
+                        entry("Add widget") { widgetList = true }
+                        entry("Add shortcut") { shortcutList = true }
+                        entry("Settings") { settings = true }
+                        entry("Delete area") { deleteAsk = true }
+                    }
+                }
             }
-            AreaContent(area, modifier = drag.target(Modifier, MaterialTheme.colorScheme.primary), onRemove = if (editing) ({ Graph.removeAreaItem(this@AreaActivity, areaId, it.id); version++ }) else null, onAdd = { drawer = true }) { item ->
+            AreaContent(area, modifier = drag.target(Modifier, MaterialTheme.colorScheme.primary), onRemove = { Graph.removeAreaItem(this@AreaActivity, areaId, it.id); version++ }, onAdd = { drawer = true }) { item ->
                 when (item) {
-                    is FolderItem.App -> AppCell(item.packageName, style, { runCatching { startActivity(it) } })
-                    is FolderItem.Shortcut -> ShortcutCell(item, style, { runCatching { startActivity(it) } })
+                    is FolderItem.App -> AppCell(item.packageName, style, { runCatching { startActivity(it) } }, onLongClick = { removing = item })
+                    is FolderItem.Shortcut -> ShortcutCell(item, style, { runCatching { startActivity(it) } }, onLongClick = { removing = item })
                     is FolderItem.Web -> WebCell(item)
                     is FolderItem.Widget -> HostedWidgetCell(item.appWidgetId, widgetHost)
-                    is FolderItem.Sub -> SubFolderCell(item.folder.name, style) {
+                    is FolderItem.Sub -> SubFolderCell(item.folder.name, style, onLongClick = { removing = item }) {
                         startActivity(Intent(this@AreaActivity, FolderActivity::class.java).putExtra(FolderActivity.EXTRA_FOLDER_ID, item.folder.id))
                     }
                 }
             }
             if (hidden > 0) Text("$hidden more not shown: enable scrolling or add rows in Settings", style = MaterialTheme.typography.labelMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (!AreaLayout.hasRoom(area)) Button({ drawer = true }) { Text("Add apps") }
-                OutlinedButton({ addingWeb = true }) { Text("Add website") }
-                OutlinedButton({ widgetList = true }) { Text("Add widget") }
-                OutlinedButton({ shortcutList = true }) { Text("Add shortcut") }
-                TextButton({ deleteAsk = true }) { Text("Delete area") }
-            }
         }
         }
         }
@@ -133,6 +147,14 @@ class AreaActivity : ComponentActivity() {
         }
         DragOverlay(drag)
         }
+    }
+
+    private fun labelFor(item: FolderItem): String = when (item) {
+        is FolderItem.App -> runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(item.packageName, 0)).toString() }.getOrDefault(item.packageName)
+        is FolderItem.Shortcut -> item.label.ifBlank { "shortcut" }
+        is FolderItem.Sub -> item.folder.name
+        is FolderItem.Web -> item.title
+        else -> "item"
     }
 
     companion object { const val EXTRA_AREA_ID = "area_id"

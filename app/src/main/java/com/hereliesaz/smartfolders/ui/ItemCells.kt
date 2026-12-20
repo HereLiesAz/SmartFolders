@@ -9,7 +9,9 @@ import android.view.ViewGroup
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,13 +39,14 @@ private fun Context.labelOf(pkg: String): String = runCatching {
     packageManager.getApplicationLabel(packageManager.getApplicationInfo(pkg, 0)).toString()
 }.getOrDefault(pkg)
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun AppCell(pkg: String, style: ResolvedStyle, onOpen: (Intent) -> Unit, modifier: Modifier = Modifier) {
+fun AppCell(pkg: String, style: ResolvedStyle, onOpen: (Intent) -> Unit, modifier: Modifier = Modifier, onLongClick: (() -> Unit)? = null) {
     val ctx = LocalContext.current
     val icon = remember(pkg) { ctx.iconBitmap(pkg) }
     val label = remember(pkg) { ctx.labelOf(pkg) }
     Column(
-        modifier.fillMaxSize().clickable { ctx.packageManager.getLaunchIntentForPackage(pkg)?.let(onOpen) }.padding(4.dp),
+        modifier.fillMaxSize().combinedClickable(onLongClick = onLongClick, onClick = { ctx.packageManager.getLaunchIntentForPackage(pkg)?.let(onOpen) }).padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
         icon?.let { Image(it.asImageBitmap(), label, Modifier.fillMaxWidth(0.6f * style.iconScale).aspectRatio(1f)) }
@@ -51,10 +54,11 @@ fun AppCell(pkg: String, style: ResolvedStyle, onOpen: (Intent) -> Unit, modifie
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun ShortcutCell(item: FolderItem.Shortcut, style: ResolvedStyle, onOpen: (Intent) -> Unit) {
+fun ShortcutCell(item: FolderItem.Shortcut, style: ResolvedStyle, onOpen: (Intent) -> Unit, onLongClick: (() -> Unit)? = null) {
     Column(
-        Modifier.fillMaxSize().clickable { item.intentUri?.let { u -> runCatching { Intent.parseUri(u, 0) }.getOrNull()?.let { onOpen(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } } }.padding(4.dp),
+        Modifier.fillMaxSize().combinedClickable(onLongClick = onLongClick, onClick = { item.intentUri?.let { u -> runCatching { Intent.parseUri(u, 0) }.getOrNull()?.let { onOpen(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } } }).padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
         Text("\u2197", Modifier.clearAndSetSemantics { }, style = androidx.compose.material3.MaterialTheme.typography.headlineMedium)
@@ -83,9 +87,10 @@ fun WebCell(item: FolderItem.Web, modifier: Modifier = Modifier) {
     })
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun SubFolderCell(name: String, style: ResolvedStyle, onOpen: () -> Unit) {
-    Column(Modifier.fillMaxSize().clickable(onClick = onOpen).padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+fun SubFolderCell(name: String, style: ResolvedStyle, onLongClick: (() -> Unit)? = null, onOpen: () -> Unit) {
+    Column(Modifier.fillMaxSize().combinedClickable(onLongClick = onLongClick, onClick = onOpen).padding(4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Text("\uD83D\uDCC1", Modifier.clearAndSetSemantics { }, style = androidx.compose.material3.MaterialTheme.typography.headlineMedium)
         if (style.showLabels) Text(name, color = style.label, maxLines = 1, overflow = TextOverflow.Ellipsis, style = androidx.compose.material3.MaterialTheme.typography.labelSmall)
     }

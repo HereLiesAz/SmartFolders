@@ -27,6 +27,7 @@ sealed interface FolderItem {
     ) : FolderItem { override val id get() = "web:$widgetId" }
 
     data class Sub(val folder: Folder) : FolderItem { override val id get() = "folder:${folder.id}" }
+
 }
 
 enum class PagingMode { PAGINATED, SCROLL }

@@ -22,6 +22,8 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -131,7 +133,8 @@ class FolderActivity : ComponentActivity() {
         var confirmUninstall by rememberSaveable { mutableStateOf(false) }
         var addingWeb by rememberSaveable { mutableStateOf(false) }
         var settings by rememberSaveable { mutableStateOf(intent.getBooleanExtra(EXTRA_OPEN_SETTINGS, false)) }
-        var editing by rememberSaveable { mutableStateOf(false) }
+        var menu by rememberSaveable { mutableStateOf(false) }
+        var removing by remember { mutableStateOf<FolderItem?>(null) }
         var widgetList by rememberSaveable { mutableStateOf(false) }
         var shortcutList by rememberSaveable { mutableStateOf(false) }
         var deleteAsk by rememberSaveable { mutableStateOf(false) }
@@ -176,6 +179,14 @@ class FolderActivity : ComponentActivity() {
             dismissButton = { TextButton({ confirmUninstall = false }) { Text("Cancel") } },
         )
 
+        removing?.let { item ->
+            AlertDialog(
+                onDismissRequest = { removing = null }, title = { Text("Remove ${labelFor(item)}?") },
+                text = { Text(if (item is FolderItem.App) "It stays installed; it just leaves this folder." else "It leaves this folder.") },
+                confirmButton = { TextButton({ removing = null; Graph.removeItem(this@FolderActivity, folder.id, item.id); version++ }) { Text("Remove") } },
+                dismissButton = { TextButton({ removing = null }) { Text("Cancel") } },
+            )
+        }
         val style = FolderTheme.resolve(folder.config.style)
         val allPkgs = Nesting.allPackages(folder)
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { if (drawer) drawer = false else finish() }) {
@@ -185,39 +196,41 @@ class FolderActivity : ComponentActivity() {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text(folder.name, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
-                TextButton({ editing = !editing }) { Text(if (editing) "Done" else "Edit") }
-                TextButton({ settings = true }) { Text("Settings") }
+                Box {
+                    IconButton({ menu = true }) { Text("\u22EE", Modifier.semantics { contentDescription = "More options" }, style = MaterialTheme.typography.titleLarge) }
+                    DropdownMenu(menu, { menu = false }) {
+                        @Composable fun entry(label: String, enabled: Boolean = true, run: () -> Unit) = DropdownMenuItem(text = { Text(label) }, enabled = enabled, onClick = { menu = false; run() })
+                        entry("Add apps") { drawer = true }
+                        entry("Add website") { addingWeb = true }
+                        entry("Add widget") { widgetList = true }
+                        entry("Add shortcut") { shortcutList = true }
+                        entry("New folder inside") { note = if (Graph.newSubFolder(this@FolderActivity, folder.id) == null) "Folders can nest ${Nesting.MAX_DEPTH} deep at most" else null; version++ }
+                        entry("Settings") { settings = true }
+                        entry("Auto-name") {
+                            val name = AutoNamer.name(folder.items.filterIsInstance<FolderItem.App>().mapNotNull { a -> apps.firstOrNull { it.packageName == a.packageName } })
+                            Graph.updateFolder(this@FolderActivity, folder.id) { it.copy(name = name, autoName = true) }; version++
+                        }
+                        entry("Back up apps") { note = "Backing up\u2026"; lifecycleScope.launch { val n = withContext(Dispatchers.IO) { ApkBackup.backupInstalled(this@FolderActivity, allPkgs).size }; note = "Backed up $n of ${allPkgs.size} apps" } }
+                        entry("Reinstall from backup") {
+                            val b = ApkBackup.forContext(this@FolderActivity)
+                            reinstall(b.entries().filter { it.packageName in allPkgs && !isInstalled(it.packageName) })
+                        }
+                        entry("Uninstall all apps", allPkgs.isNotEmpty()) { confirmUninstall = true }
+                        entry("Delete folder") { deleteAsk = true }
+                    }
+                }
             }
-            FolderContent(folder.config, folder.items, modifier = drag.target(Modifier, MaterialTheme.colorScheme.primary), onRemove = if (editing) ({ Graph.removeItem(this@FolderActivity, folder.id, it.id); version++ }) else null, onAdd = { drawer = true }) { item ->
+            FolderContent(folder.config, folder.items, modifier = drag.target(Modifier, MaterialTheme.colorScheme.primary), onRemove = { Graph.removeItem(this@FolderActivity, folder.id, it.id); version++ }, onAdd = { drawer = true }) { item ->
                 when (item) {
-                    is FolderItem.App -> AppCell(item.packageName, style, ::open)
-                    is FolderItem.Shortcut -> ShortcutCell(item, style, ::open)
+                    is FolderItem.App -> AppCell(item.packageName, style, ::open, onLongClick = { removing = item })
+                    is FolderItem.Shortcut -> ShortcutCell(item, style, ::open, onLongClick = { removing = item })
                     is FolderItem.Web -> WebCell(item)
                     is FolderItem.Widget -> HostedWidgetCell(item.appWidgetId, widgetHost)
-                    is FolderItem.Sub -> SubFolderCell(item.folder.name, style) { trail = trail + item.folder.id }
+                    is FolderItem.Sub -> SubFolderCell(item.folder.name, style, onLongClick = { removing = item }) { trail = trail + item.folder.id }
                 }
             }
             note?.let { Text(it, style = MaterialTheme.typography.labelMedium) }
             queue?.let { q -> if (q.done) Text("Uninstalled ${q.removed.size}, kept ${q.kept.size}", style = MaterialTheme.typography.labelMedium) }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                OutlinedButton({ addingWeb = true }) { Text("Add website") }
-                OutlinedButton({ widgetList = true }) { Text("Add widget") }
-                OutlinedButton({ shortcutList = true }) { Text("Add shortcut") }
-                OutlinedButton({
-                    note = if (Graph.newSubFolder(this@FolderActivity, folder.id) == null) "Folders can nest ${Nesting.MAX_DEPTH} deep at most" else null; version++
-                }) { Text("New folder") }
-                OutlinedButton({
-                    val name = AutoNamer.name(folder.items.filterIsInstance<FolderItem.App>().mapNotNull { a -> apps.firstOrNull { it.packageName == a.packageName } })
-                    Graph.updateFolder(this@FolderActivity, folder.id) { it.copy(name = name, autoName = true) }; version++
-                }) { Text("Auto-name") }
-                OutlinedButton({ note = "Backing up…"; lifecycleScope.launch { val n = withContext(Dispatchers.IO) { ApkBackup.backupInstalled(this@FolderActivity, allPkgs).size }; note = "Backed up $n of ${allPkgs.size} apps" } }) { Text("Back up apps") }
-                OutlinedButton({
-                    val b = ApkBackup.forContext(this@FolderActivity)
-                    reinstall(b.entries().filter { it.packageName in allPkgs && !isInstalled(it.packageName) })
-                }) { Text("Reinstall") }
-                OutlinedButton({ confirmUninstall = true }, enabled = allPkgs.isNotEmpty()) { Text("Uninstall all") }
-                TextButton({ deleteAsk = true }) { Text("Delete folder") }
-            }
         }
         }
         }
@@ -229,6 +242,14 @@ class FolderActivity : ComponentActivity() {
         }
         DragOverlay(drag)
         }
+    }
+
+    private fun labelFor(item: FolderItem): String = when (item) {
+        is FolderItem.App -> runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(item.packageName, 0)).toString() }.getOrDefault(item.packageName)
+        is FolderItem.Shortcut -> item.label.ifBlank { "shortcut" }
+        is FolderItem.Sub -> item.folder.name
+        is FolderItem.Web -> item.title
+        else -> "item"
     }
 
     companion object { const val EXTRA_FOLDER_ID = "folder_id"
