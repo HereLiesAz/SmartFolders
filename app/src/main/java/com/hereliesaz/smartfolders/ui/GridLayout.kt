@@ -6,6 +6,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -19,13 +26,29 @@ import com.hereliesaz.smartfolders.core.Placed
 fun PlacedGrid(
     placed: List<Placed>, columns: Int, rows: Int, modifier: Modifier = Modifier,
     onRemove: ((FolderItem) -> Unit)? = null,
+    mover: MoveDrag? = null,
     cell: @Composable (FolderItem) -> Unit,
 ) {
     BoxWithConstraints(modifier) {
         val side: Dp = maxWidth / columns
         Box(Modifier.size(maxWidth, side * rows)) {
             placed.forEach { p ->
-                Box(Modifier.offset(side * p.col, side * p.row).size(side * p.colSpan, side * p.rowSpan)) {
+              androidx.compose.runtime.key(p.item.id) {
+                var origin by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+                val draggable = mover != null && !com.hereliesaz.smartfolders.core.AddSlot.isAdd(p.item)
+                // Long-press picks the cell up. This sits on the wrapper, not the cell, so a cell must not claim long-press itself.
+                val dragMod = if (draggable) Modifier
+                    .onGloballyPositioned { origin = it.positionInRoot(); mover!!.cells[p.item.id] = it.boundsInRoot().toBounds() }
+                    .pointerInput(p.item.id) {
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = { mover!!.begin(p.item, origin + it) },
+                            onDrag = { change, delta -> change.consume(); mover!!.dragBy(delta) },
+                            onDragEnd = { mover!!.finish() },
+                            onDragCancel = { mover!!.cancel() },
+                        )
+                    } else Modifier
+                androidx.compose.runtime.DisposableEffect(p.item.id) { onDispose { mover?.cells?.remove(p.item.id) } }
+                Box(Modifier.offset(side * p.col, side * p.row).size(side * p.colSpan, side * p.rowSpan).then(dragMod)) {
                     cell(p.item)
                     if (onRemove != null && (p.item is FolderItem.Web || p.item is FolderItem.Widget) && !com.hereliesaz.smartfolders.core.AddSlot.isAdd(p.item)) {
                         androidx.compose.material3.FilledTonalIconButton({ onRemove(p.item) }, Modifier.align(androidx.compose.ui.Alignment.TopEnd).size(28.dp)) {
@@ -33,6 +56,7 @@ fun PlacedGrid(
                         }
                     }
                 }
+              }
             }
         }
     }

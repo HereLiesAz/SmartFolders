@@ -76,6 +76,13 @@ object Graph {
         releaseWidgets(c, Nesting.hostedWidgetIds(gone))
     }
 
+    /** Moves or reorders an item (see [ItemMoves]). Returns null on success, or the reason it was refused. */
+    fun moveItem(c: Context, from: Place, itemId: String, to: Place, toIndex: Int? = null): String? {
+        var refused: String? = null
+        mutate(c) { s -> ItemMoves.move(s, from, itemId, to, toIndex).also { refused = it.rejected }.snapshot }
+        return refused
+    }
+
     fun addAreaItems(c: Context, areaId: String, items: List<FolderItem>) =
         mutate(c) { s -> s.copy(areas = s.areas.map { a -> if (a.id == areaId) a.copy(items = a.items + items.filter { n -> a.items.none { it.id == n.id } }) else a }) }
 

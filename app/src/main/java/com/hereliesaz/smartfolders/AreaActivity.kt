@@ -65,6 +65,7 @@ class AreaActivity : ComponentActivity() {
         var deleteAsk by rememberSaveable { mutableStateOf(false) }
         var drawer by rememberSaveable { mutableStateOf(intent.getBooleanExtra(EXTRA_OPEN_DRAWER, false)) }
         val drag = remember { DragAdd() }
+        val move = remember { MoveDrag() }
         val v = version
         val area = remember(v) { Graph.snapshot(this).areas.firstOrNull { it.id == areaId } }
         val apps by produceState(emptyList<AppInfo>(), appsVersion) { value = withContext(Dispatchers.IO) { AppRepository(this@AreaActivity).launchable() } }
@@ -102,6 +103,23 @@ class AreaActivity : ComponentActivity() {
                 dismissButton = { TextButton({ removing = null }) { Text("Cancel") } },
             )
         }
+        val here: Place = Place.InArea(areaId)
+        SideEffect {
+            fun doMove(item: FolderItem, to: Place, index: Int?) { note = Graph.moveItem(this@AreaActivity, here, item.id, to, index); version++ }
+            move.onFinish = { item, moved ->
+                if (!moved) removing = item
+                else when (val t = move.target(area.items)) {
+                    DropTarget.Remove -> removing = item
+                    is DropTarget.Destination -> doMove(item, t.place, null)
+                    is DropTarget.Cell -> when (val a = DropTargets.onCell(item, t.item, area.items, here)) {
+                        is DropTargets.Action.ReorderTo -> doMove(item, here, a.index)
+                        is DropTargets.Action.MoveInto -> doMove(item, a.place, null)
+                        DropTargets.Action.None -> {}
+                    }
+                    DropTarget.Miss -> {}
+                }
+            }
+        }
         val style = FolderTheme.resolve(area.config.style)
         val hidden = AreaLayout.view(area).hidden
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { if (drawer) drawer = false else finish() }) {
@@ -124,13 +142,13 @@ class AreaActivity : ComponentActivity() {
                     }
                 }
             }
-            AreaContent(area, modifier = drag.target(Modifier, MaterialTheme.colorScheme.primary), onRemove = { Graph.removeAreaItem(this@AreaActivity, areaId, it.id); version++ }, onAdd = { drawer = true }) { item ->
+            AreaContent(area, modifier = drag.target(Modifier, MaterialTheme.colorScheme.primary), onRemove = { Graph.removeAreaItem(this@AreaActivity, areaId, it.id); version++ }, onAdd = { drawer = true }, mover = move) { item ->
                 when (item) {
-                    is FolderItem.App -> AppCell(item.packageName, style, { runCatching { startActivity(it) } }, onLongClick = { removing = item })
-                    is FolderItem.Shortcut -> ShortcutCell(item, style, { runCatching { startActivity(it) } }, onLongClick = { removing = item })
+                    is FolderItem.App -> AppCell(item.packageName, style, { runCatching { startActivity(it) } })
+                    is FolderItem.Shortcut -> ShortcutCell(item, style, { runCatching { startActivity(it) } })
                     is FolderItem.Web -> WebCell(item)
                     is FolderItem.Widget -> HostedWidgetCell(item.appWidgetId, widgetHost)
-                    is FolderItem.Sub -> SubFolderCell(item.folder.name, style, onLongClick = { removing = item }) {
+                    is FolderItem.Sub -> SubFolderCell(item.folder.name, style) {
                         startActivity(Intent(this@AreaActivity, FolderActivity::class.java).putExtra(FolderActivity.EXTRA_FOLDER_ID, item.folder.id))
                     }
                 }
@@ -146,6 +164,13 @@ class AreaActivity : ComponentActivity() {
         }
         }
         DragOverlay(drag)
+        MoveTray(move, buildList {
+            Graph.snapshot(this@AreaActivity).let { sn ->
+                sn.folders.forEach { add(Place.InFolder(it.id) to it.name) }
+                sn.areas.filter { it.id != areaId }.forEach { add(Place.InArea(it.id) to it.name) }
+            }
+        }.take(24))
+        MoveOverlay(move)
         }
     }
 

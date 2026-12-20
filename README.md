@@ -17,6 +17,7 @@ Nesting        Folders in folders (max depth 4), cycle-safe.
 Contents       Apps, legacy shortcuts, hosted app widgets, websites/PWAs (whole or chosen elements).
 Adding apps   Floating over the launcher like a launcher folder: scrim, rounded card, and a launcher-drawer-style sheet (search, 4 columns). Long-press and drag an icon into the card, or tap it. "Select many" opens the icon-grid picker. Real launcher folders sync in from Lawnchair (below).
 Widget face   An empty folder or area shows a "+" in its bottom corner (opens the drawer). Long-press the widget, then the launcher's "Widget settings": Add apps, Settings, Change folder.
+Moving         Long-press an icon in a folder or area and drag: onto another icon to reorder, onto a folder icon to move into it, onto a chip at the top to move to another folder or area, onto Remove to remove. Release without moving to be asked about removal. Websites and widgets can only be reordered or removed.
 Smart folders  Folder settings: "Fill automatically with" a kind of app (games, video, ...). New apps of that kind join on their own (checked on open, after launch, and every 6 hours); apps you take out stay out. Additive: nothing is removed.
                Long-press an icon in a folder or area to remove it; other actions are in the top-right menu.
 Smartspacer    Each folder with apps is an At a Glance card (needs Smartspacer, Android 10+): tap opens the folder, the expanded card lists its apps. Display and launch only; cards cannot accept drops.
