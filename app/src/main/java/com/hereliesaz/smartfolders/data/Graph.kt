@@ -54,12 +54,24 @@ object Graph {
         mutate(c) { s -> s.copy(folders = FolderTree.update(s.folders, folderId) { FolderTree.addApps(it, pkgs, infos::get) }) }
     }
 
+    /** Tops up every smart folder from the installed apps. Blocking (queries PackageManager): call off the main thread. */
+    fun syncSmart(c: Context) {
+        val apps = AppRepository(c).launchable()
+        val cur = snapshot(c).folders
+        if (SmartSync.apply(cur, apps) != cur) mutate(c) { s -> s.copy(folders = SmartSync.apply(s.folders, apps)) }
+    }
+
     fun addItem(c: Context, folderId: String, item: FolderItem) =
         mutate(c) { s -> s.copy(folders = FolderTree.addItem(s.folders, folderId, item)) }
 
     fun removeItem(c: Context, folderId: String, itemId: String) {
         val gone = FolderTree.find(snapshot(c).folders, folderId)?.items?.filter { it.id == itemId }.orEmpty()
-        mutate(c) { s -> s.copy(folders = FolderTree.removeItem(s.folders, folderId, itemId)) }
+        mutate(c) { s ->
+            val removed = FolderTree.removeItem(s.folders, folderId, itemId)
+            // In a smart folder, an app taken out stays out.
+            val pkg = (gone.singleOrNull() as? FolderItem.App)?.packageName
+            s.copy(folders = if (pkg == null) removed else FolderTree.update(removed, folderId) { SmartSync.exclude(it, pkg) })
+        }
         releaseWidgets(c, Nesting.hostedWidgetIds(gone))
     }
 

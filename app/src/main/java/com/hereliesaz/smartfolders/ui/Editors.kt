@@ -78,6 +78,7 @@ fun FolderSettingsDialog(folder: Folder, onSave: (Folder) -> Unit, onDismiss: ()
             Column(Modifier.verticalScrollCompat(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(f.name, { f = f.copy(name = it, autoName = false) }, Modifier.fillMaxWidth(), label = { Text("Name") }, singleLine = true)
                 Row(verticalAlignment = Alignment.CenterVertically) { Text("Auto-name", Modifier.weight(1f)); Switch(f.autoName, { f = f.copy(autoName = it) }) }
+                SmartRuleEditor(f.smart) { f = f.copy(smart = it) }
                 Stepper("Rows", f.config.rows, 1..12) { f = f.copy(config = f.config.copy(rows = it)) }
                 Stepper("Columns", f.config.columns, 1..12) { f = f.copy(config = f.config.copy(columns = it)) }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -90,6 +91,22 @@ fun FolderSettingsDialog(folder: Folder, onSave: (Folder) -> Unit, onDismiss: ()
         confirmButton = { TextButton({ onSave(f) }) { Text("Save") } },
         dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
     )
+}
+
+/** Pick the kind of app a folder keeps itself stocked with, or none. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun SmartRuleEditor(rule: SmartRule?, onChange: (SmartRule?) -> Unit) {
+    Column {
+        Text("Fill automatically with", style = MaterialTheme.typography.labelMedium)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            FilterChip(rule == null, { onChange(null) }, { Text("Nothing") })
+            AppCategory.entries.filter { it != AppCategory.OTHER }.forEach { c ->
+                FilterChip(rule?.category == c, { onChange(if (rule?.category == c) rule else SmartRule(c)) }, { Text(c.name.lowercase().replaceFirstChar { it.uppercase() }) })
+            }
+        }
+        if (rule != null) Text("New apps of this kind join on their own. Take one out in Edit and it stays out.", style = MaterialTheme.typography.labelSmall)
+    }
 }
 
 @Composable
