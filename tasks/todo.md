@@ -113,3 +113,8 @@ Every finding was verified against the code before fixing. Each has a regression
 - [x] First screen: one list of folders and areas, latest saved first (`Recents`, stamped in `Graph.mutate`; `ts` in the layout JSON is optional, so older backups still load)
 - [x] New folder / new area and choosing a saved one open that item's own screen; areas no longer render inline on the first screen
 - [x] App-wide options moved to `SettingsActivity`
+
+## Adding apps the usual way
+
+- [x] "+" tile at the end of every folder and area grid opens the multi-select picker (display-only `FolderItem.AddTile`, never saved)
+- [x] Long-press an icon to remove it; the Edit toggle and the wall of buttons are gone, replaced by a top-right menu

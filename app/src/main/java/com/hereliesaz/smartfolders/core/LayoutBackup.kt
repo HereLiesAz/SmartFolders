@@ -63,6 +63,7 @@ object LayoutBackup {
         is FolderItem.Web -> JSONObject().put("t", "web").put("wid", i.widgetId).put("url", i.url).put("title", i.title)
             .put("sel", JSONArray(i.selectors)).put("r", i.spanRows).put("c", i.spanCols)
         is FolderItem.Sub -> JSONObject().put("t", "folder").put("f", folder(i.folder))
+        FolderItem.AddTile -> error("The add tile is display-only and is never saved")
     }
 
     private fun folder(o: JSONObject) = Folder(

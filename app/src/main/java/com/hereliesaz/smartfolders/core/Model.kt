@@ -27,6 +27,9 @@ sealed interface FolderItem {
     ) : FolderItem { override val id get() = "web:$widgetId" }
 
     data class Sub(val folder: Folder) : FolderItem { override val id get() = "folder:${folder.id}" }
+
+    /** The "+" cell shown at the end of a folder or area grid. Display only: never stored, never saved. */
+    data object AddTile : FolderItem { override val id get() = "add-tile" }
 }
 
 enum class PagingMode { PAGINATED, SCROLL }

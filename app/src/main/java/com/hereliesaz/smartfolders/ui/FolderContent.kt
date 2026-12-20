@@ -18,15 +18,17 @@ import com.hereliesaz.smartfolders.core.*
 
 /** Renders items per [config]: paged by default, one scrolling grid when opted in. */
 @Composable
-fun FolderContent(config: FolderConfig, items: List<FolderItem>, modifier: Modifier = Modifier, onRemove: ((FolderItem) -> Unit)? = null, cell: @Composable (FolderItem) -> Unit) {
+fun FolderContent(config: FolderConfig, items: List<FolderItem>, modifier: Modifier = Modifier, onAdd: (() -> Unit)? = null, onRemove: ((FolderItem) -> Unit)? = null, cell: @Composable (FolderItem) -> Unit) {
     val s = FolderTheme.resolve(config.style)
+    val shown = if (onAdd != null) items + FolderItem.AddTile else items
+    val cell: @Composable (FolderItem) -> Unit = { item -> if (item is FolderItem.AddTile) AddTileCell(s) { onAdd?.invoke() } else cell(item) }
     Column(
         modifier.clip(RoundedCornerShape(s.cornerRadiusDp.dp)).background(s.background).padding(12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         when (config.mode) {
             PagingMode.PAGINATED -> {
-                val pages = remember(items, config.rows, config.columns) { Paginator.paginatePlaced(items, config.rows, config.columns) }
+                val pages = remember(shown, config.rows, config.columns) { Paginator.paginatePlaced(shown, config.rows, config.columns) }
                 val pager = rememberPagerState { maxOf(1, pages.size) }
                 HorizontalPager(pager) { i ->
                     PlacedGrid(pages.getOrElse(i) { emptyList() }, config.columns, config.rows, onRemove = onRemove, cell = cell)
@@ -34,7 +36,7 @@ fun FolderContent(config: FolderConfig, items: List<FolderItem>, modifier: Modif
                 if (pages.size > 1) PageDots(pages.size, pager.currentPage, s.accent)
             }
             PagingMode.SCROLL -> {
-                val (placed, rows) = remember(items, config.columns) { Paginator.scrollPlaced(items, config.columns) }
+                val (placed, rows) = remember(shown, config.columns) { Paginator.scrollPlaced(shown, config.columns) }
                 // Show `config.rows` rows tall, scroll the rest.
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
                     val max = gridHeight(maxWidth, config.columns, config.rows)
@@ -49,9 +51,11 @@ fun FolderContent(config: FolderConfig, items: List<FolderItem>, modifier: Modif
 
 /** Area: always visible, never paginated; scrolls only if opted in, else clips to its grid. */
 @Composable
-fun AreaContent(area: Area, modifier: Modifier = Modifier, onRemove: ((FolderItem) -> Unit)? = null, cell: @Composable (FolderItem) -> Unit) {
+fun AreaContent(base: Area, modifier: Modifier = Modifier, onAdd: (() -> Unit)? = null, onRemove: ((FolderItem) -> Unit)? = null, cell: @Composable (FolderItem) -> Unit) {
+    val area = if (onAdd != null) base.copy(items = base.items + FolderItem.AddTile) else base
     val c = area.config
     val s = FolderTheme.resolve(c.style)
+    val cell: @Composable (FolderItem) -> Unit = { item -> if (item is FolderItem.AddTile) AddTileCell(s) { onAdd?.invoke() } else cell(item) }
     Box(modifier.clip(RoundedCornerShape(s.cornerRadiusDp.dp)).background(s.background).padding(8.dp)) {
         if (c.scrollable) {
             val (placed, rows) = remember(area.items, c.columns) { Paginator.scrollPlaced(area.items, c.columns) }

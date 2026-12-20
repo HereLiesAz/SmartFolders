@@ -15,6 +15,8 @@ Areas          Literal regions on a screen. Never collapse, no pagination, scrol
 Smart          Auto-suggest apps from a folder's contents; auto-name from dominant category.
 Nesting        Folders in folders (max depth 4), cycle-safe.
 Contents       Apps, legacy shortcuts, hosted app widgets, websites/PWAs (whole or chosen elements).
+Adding         "+" at the end of a folder or area grid opens the picker, as in other launchers.
+               Long-press an icon to remove it. Other actions are in the top-right menu.
 Picker         Multi-select with search and "add suggested".
 Style          Material You defaults matching the launcher; override colors, radius, icon scale, labels.
 Batch ops      Uninstall all contained apps (one system confirmation each), APK backup + reinstall.
