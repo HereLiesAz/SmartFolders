@@ -3,6 +3,7 @@ package com.hereliesaz.smartfolders.ui
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -35,7 +36,10 @@ class DragAdd {
     var pkg by mutableStateOf<String?>(null)
     var pos by mutableStateOf(Offset.Zero)
     var bounds by mutableStateOf<Rect?>(null)
-    val hovering get() = pkg != null && bounds?.contains(pos) == true
+    /** The ✕ shown while dragging. Releasing over it cancels; releasing anywhere else adds. */
+    var cancel by mutableStateOf<Rect?>(null)
+    val overCancel get() = cancel?.contains(pos) == true
+    val hovering get() = pkg != null && !overCancel
 
     /** Marks the grid as the drop target and outlines it while an icon is over it. */
     fun target(m: Modifier, outline: androidx.compose.ui.graphics.Color): Modifier =
@@ -92,11 +96,19 @@ private fun DrawerCell(app: AppInfo, drag: DragAdd, onAdd: (String) -> Unit) {
     }
 }
 
-/** The icon under the finger while dragging. Place last inside a full-screen Box. */
+/** The icon under the finger, and the ✕ that cancels the drag. Place last inside a full-screen Box. */
 @Composable
 fun DragOverlay(drag: DragAdd) {
     val pkg = drag.pkg ?: return
     val ctx = LocalContext.current
-    val icon = remember(pkg) { ctx.iconBitmap(pkg) } ?: return
-    Image(icon.asImageBitmap(), null, Modifier.offset { IntOffset((drag.pos.x - 28.dp.toPx()).roundToInt(), (drag.pos.y - 28.dp.toPx()).roundToInt()) }.size(56.dp))
+    val icon = remember(pkg) { ctx.iconBitmap(pkg) }
+    Box(Modifier.fillMaxSize()) {
+        Box(
+            Modifier.align(Alignment.TopCenter).padding(top = 56.dp).size(56.dp).clip(CircleShape)
+                .background(if (drag.overCancel) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.surfaceVariant)
+                .onGloballyPositioned { drag.cancel = it.boundsInRoot() },
+            contentAlignment = Alignment.Center,
+        ) { Text("\u2715", color = if (drag.overCancel) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onSurfaceVariant) }
+        if (icon != null) Image(icon.asImageBitmap(), null, Modifier.offset { IntOffset((drag.pos.x - 28.dp.toPx()).roundToInt(), (drag.pos.y - 28.dp.toPx()).roundToInt()) }.size(56.dp))
+    }
 }

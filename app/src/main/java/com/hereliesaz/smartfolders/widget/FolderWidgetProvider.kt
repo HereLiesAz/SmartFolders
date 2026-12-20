@@ -64,7 +64,7 @@ class FolderWidgetProvider : AppWidgetProvider() {
             views.setViewVisibility(R.id.widget_add, if (empty) android.view.View.VISIBLE else android.view.View.GONE)
             if (empty) {
                 val add = Intent(context, FolderActivity::class.java).putExtra(FolderActivity.EXTRA_FOLDER_ID, folder!!.id).putExtra(FolderActivity.EXTRA_OPEN_DRAWER, true)
-                views.setOnClickPendingIntent(R.id.widget_add, PendingIntent.getActivity(context, -widgetId - 1, add, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+                views.setOnClickPendingIntent(R.id.widget_add, PendingIntent.getActivity(context, -widgetId - 1, add, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE))
             }
             m.updateAppWidget(widgetId, views)
         }

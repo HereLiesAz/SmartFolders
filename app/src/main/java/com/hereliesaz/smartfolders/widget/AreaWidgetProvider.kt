@@ -46,7 +46,7 @@ class AreaWidgetProvider : AppWidgetProvider() {
                 views.setViewVisibility(R.id.area_add, if (empty) android.view.View.VISIBLE else android.view.View.GONE)
                 if (empty) {
                     val add = Intent(c, com.hereliesaz.smartfolders.AreaActivity::class.java).putExtra(com.hereliesaz.smartfolders.AreaActivity.EXTRA_AREA_ID, area.id).putExtra(com.hereliesaz.smartfolders.AreaActivity.EXTRA_OPEN_DRAWER, true)
-                    views.setOnClickPendingIntent(R.id.area_add, PendingIntent.getActivity(c, -widgetId - 1, add, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+                    views.setOnClickPendingIntent(R.id.area_add, PendingIntent.getActivity(c, -widgetId - 1, add, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE))
                 }
             }
             m.updateAppWidget(widgetId, views)

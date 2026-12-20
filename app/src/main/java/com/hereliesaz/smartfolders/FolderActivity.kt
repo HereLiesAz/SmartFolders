@@ -180,7 +180,7 @@ class FolderActivity : ComponentActivity() {
         val allPkgs = Nesting.allPackages(folder)
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { if (drawer) drawer = false else finish() }) {
         Column(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
+        StandIn(remember { intent.sourceBounds }, Modifier.weight(1f).fillMaxWidth()) {
         Surface(Modifier.widthIn(max = 440.dp).padding(16.dp).pointerInput(Unit) { detectTapGestures { } }, shape = RoundedCornerShape(28.dp), tonalElevation = 3.dp) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
