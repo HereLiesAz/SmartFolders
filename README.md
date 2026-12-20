@@ -20,6 +20,7 @@ Widget face   An empty folder or area shows a "+" in its bottom corner (opens th
 Style          Material You defaults matching the launcher; override colors, radius, icon scale, labels.
 Batch ops      Uninstall all contained apps (one system confirmation each), APK backup + reinstall.
 Lawnchair      Detect, open settings. Mirror its real folders into ours, additively: with root, or root-free from a Lawnchair backup file (its launcher.db). The import is unit-tested
+Drop probe    Diagnostic (Settings): an overlay window that prints any drag the system offers it, to find out whether launcher drops can reach this app. Needs "Display over other apps".
                against realistic output and has not been run on a device.
 Updates        Daily check of GitHub Releases; notification when a newer release exists.
 Releases       Built, signed and published by HereLiesAz/workflows (GitHub Release APK; Play AAB on manual dispatch).

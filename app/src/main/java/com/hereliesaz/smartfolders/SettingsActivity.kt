@@ -2,6 +2,7 @@ package com.hereliesaz.smartfolders
 
 import android.content.Intent
 import android.os.Bundle
+import androidx.core.net.toUri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -139,6 +140,13 @@ class SettingsActivity : ComponentActivity() {
                     OutlinedButton({ pickBackup.launch(arrayOf("application/zip", "application/x-zip", "application/octet-stream")) }) { Text("Sync from backup file") }
                 }
                 Text("Drag apps into the folder in Lawnchair as usual, back up there (Layout and settings), then sync. Apps are added here; none are removed.", style = MaterialTheme.typography.labelSmall)
+            }
+            Text("Drop probe (diagnostic)", style = MaterialTheme.typography.titleSmall)
+            Text("Floats a small window over the launcher and prints any drag it is offered. Drag an app out of the launcher's drawer onto it to see whether launcher drops can reach us.", style = MaterialTheme.typography.labelSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton({ startActivity(Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:$packageName".toUri())) }) { Text("Grant overlay") }
+                OutlinedButton(enabled = android.provider.Settings.canDrawOverlays(this@SettingsActivity), onClick = { startService(Intent(this@SettingsActivity, com.hereliesaz.smartfolders.probe.DropProbeService::class.java)) }) { Text("Start probe") }
+                OutlinedButton({ stopService(Intent(this@SettingsActivity, com.hereliesaz.smartfolders.probe.DropProbeService::class.java)) }) { Text("Stop") }
             }
             message?.let { Text(it, style = MaterialTheme.typography.labelMedium) }
         }
