@@ -1,9 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/widget_bg"
+    android:background="@drawable/widget_bg">
+
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
     android:gravity="center"
     android:orientation="vertical"
     android:padding="6dp">
@@ -30,3 +34,19 @@
         android:textColor="#FFFFFFFF"
         android:textSize="10sp" />
 </LinearLayout>
+
+    <!-- Bottom-corner add affordance, shown only while the folder is empty. -->
+    <TextView
+        android:id="@+id/widget_add"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_gravity="bottom|end"
+        android:layout_margin="4dp"
+        android:background="@drawable/widget_bg"
+        android:contentDescription="Add apps"
+        android:gravity="center"
+        android:text="+"
+        android:textColor="#FFFFFFFF"
+        android:textSize="18sp"
+        android:visibility="gone" />
+</FrameLayout>

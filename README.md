@@ -15,13 +15,15 @@ Areas          Literal regions on a screen. Never collapse, no pagination, scrol
 Smart          Auto-suggest apps from a folder's contents; auto-name from dominant category.
 Nesting        Folders in folders (max depth 4), cycle-safe.
 Contents       Apps, legacy shortcuts, hosted app widgets, websites/PWAs (whole or chosen elements).
-Adding         "+" at the end of a folder or area grid opens the picker, as in other launchers.
-               Long-press an icon to remove it. Other actions are in the top-right menu.
-Picker         Multi-select with search and "add suggested".
+Adding apps   Floating over the launcher like a launcher folder: scrim, rounded card, and a launcher-drawer-style sheet (search, 4 columns). Long-press and drag an icon into the card, or tap it. "Select many" opens the icon-grid picker. Real launcher folders sync in from Lawnchair (below).
+Widget face   An empty folder or area shows a "+" in its bottom corner (opens the drawer). Long-press the widget, then the launcher's "Widget settings": Add apps, Settings, Change folder.
+Smart folders  Folder settings: "Fill automatically with" a kind of app (games, video, ...). New apps of that kind join on their own (checked on open, after launch, and every 6 hours); apps you take out stay out. Additive: nothing is removed.
+               Long-press an icon in a folder or area to remove it; other actions are in the top-right menu.
 Style          Material You defaults matching the launcher; override colors, radius, icon scale, labels.
 Batch ops      Uninstall all contained apps (one system confirmation each), APK backup + reinstall.
-Lawnchair      Detect, open settings, import its folders (root, read-only). The import is unit-tested
+Lawnchair      Detect, open settings. Mirror its real folders into ours, additively: with root, or root-free from a Lawnchair backup file (its launcher.db). The import is unit-tested
                against realistic output and has not been run on a device.
+Drop probe    Diagnostic (Settings): an overlay window that prints any drag the system offers it, to find out whether launcher drops can reach this app. Needs "Display over other apps".
 Updates        Daily check of GitHub Releases; notification when a newer release exists.
 Releases       Built, signed and published by HereLiesAz/workflows (GitHub Release APK; Play AAB on manual dispatch).
 Root mode      Optional Magisk/KernelSU su: silent uninstall and reinstall; falls back to system dialogs.

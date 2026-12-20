@@ -29,7 +29,7 @@ import com.hereliesaz.smartfolders.core.web.WebWidgets
 import androidx.core.graphics.createBitmap
 import androidx.core.net.toUri
 
-private fun Context.iconBitmap(pkg: String): Bitmap? = runCatching {
+internal fun Context.iconBitmap(pkg: String): Bitmap? = runCatching {
     val d = packageManager.getApplicationIcon(pkg)
     val w = d.intrinsicWidth.coerceAtLeast(1); val h = d.intrinsicHeight.coerceAtLeast(1)
     createBitmap(w, h).also { d.setBounds(0, 0, w, h); d.draw(Canvas(it)) }
@@ -103,14 +103,14 @@ fun HostedWidgetCell(widgetId: Int, host: com.hereliesaz.smartfolders.data.Widge
     if (view != null) AndroidView(factory = { view }, modifier = modifier.fillMaxSize())
 }
 
-/** The "+" at the end of a folder or area grid: the usual way in to adding apps. */
+/** The trailing "+" tile: same affordance as every other launcher's folder. */
 @Composable
-fun AddTileCell(style: ResolvedStyle, onAdd: () -> Unit) {
+fun AddCell(style: ResolvedStyle, onAdd: () -> Unit) {
     Column(
         Modifier.fillMaxSize().clickable(onClickLabel = "Add apps", onClick = onAdd).padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        Text("+", color = style.accent, style = androidx.compose.material3.MaterialTheme.typography.headlineLarge)
+        Text("+", color = style.label, style = androidx.compose.material3.MaterialTheme.typography.headlineMedium)
         if (style.showLabels) Text("Add", color = style.label, maxLines = 1, style = androidx.compose.material3.MaterialTheme.typography.labelSmall)
     }
 }

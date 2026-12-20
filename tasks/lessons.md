@@ -6,3 +6,5 @@
 - Replace files by moving a finished temp over the target; never delete first.
 - Anything the UI can reach needs a state that survives recreation, or the flow silently drops.
 - Central release workflows inject versionCode/versionName; honour them or the sequence forks.
+- Match the platform's muscle memory before inventing a flow. Launcher folders end in a "+" tile and pick from icons; a text checkbox list behind a toolbar button reads as broken, however correct.
+- "How every other folder does it" is a research question, not a guess. Pixel Launcher and its forks (Lawnchair) add by dragging an icon onto the folder; look it up before building.

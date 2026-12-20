@@ -1,21 +1,28 @@
 package com.hereliesaz.smartfolders.ui
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.hereliesaz.smartfolders.core.*
 
 /**
- * Multi-select app picker: search, per-row toggles, and an "Add suggested" action driven by
- * [AutoSelector] from what the folder already holds.
+ * App picker laid out like the launcher's drawer: an icon grid, tap to toggle, check badge on the
+ * picked. Search and "Add suggested" (driven by [AutoSelector]) sit above it.
  */
 @Composable
 fun AppPicker(
@@ -37,20 +44,31 @@ fun AppPicker(
             AssistChip(onClick = { sel = sel.addAll(shown.map { it.packageName }) }, label = { Text("Select shown") })
             if (sel.picked.isNotEmpty()) AssistChip(onClick = { sel = sel.clear() }, label = { Text("Clear") })
         }
-        LazyColumn(Modifier.weight(1f)) {
-            items(shown, key = { it.packageName }) { app ->
-                Row(
-                    Modifier.fillMaxWidth().toggleable(app.packageName in sel, role = Role.Checkbox) { sel = sel.toggle(app.packageName) }.padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Checkbox(app.packageName in sel, null)
-                    Text(app.label, Modifier.padding(start = 8.dp))
-                }
-            }
+        LazyVerticalGrid(GridCells.Adaptive(76.dp), Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            items(shown, key = { it.packageName }) { app -> PickerCell(app, app.packageName in sel) { sel = sel.toggle(app.packageName) } }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
             TextButton(onCancel) { Text("Cancel") }
             Button({ onDone(sel.picked.toList()) }, enabled = sel.picked.isNotEmpty()) { Text("Add ${sel.picked.size}") }
         }
+    }
+}
+
+@Composable
+private fun PickerCell(app: AppInfo, picked: Boolean, onToggle: () -> Unit) {
+    val ctx = LocalContext.current
+    val icon = remember(app.packageName) { ctx.iconBitmap(app.packageName) }
+    Column(
+        Modifier.fillMaxWidth().toggleable(picked, role = Role.Checkbox, onValueChange = { onToggle() }).padding(4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box {
+            if (icon != null) Image(icon.asImageBitmap(), null, Modifier.size(48.dp))
+            else Spacer(Modifier.size(48.dp))
+            if (picked) Box(Modifier.align(Alignment.BottomEnd).size(20.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
+                Text("\u2713", color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.labelSmall)
+            }
+        }
+        Text(app.label, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall)
     }
 }

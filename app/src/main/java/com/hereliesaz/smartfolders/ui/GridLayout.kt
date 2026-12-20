@@ -27,7 +27,7 @@ fun PlacedGrid(
             placed.forEach { p ->
                 Box(Modifier.offset(side * p.col, side * p.row).size(side * p.colSpan, side * p.rowSpan)) {
                     cell(p.item)
-                    if (onRemove != null && (p.item is FolderItem.Web || p.item is FolderItem.Widget)) {
+                    if (onRemove != null && (p.item is FolderItem.Web || p.item is FolderItem.Widget) && !com.hereliesaz.smartfolders.core.AddSlot.isAdd(p.item)) {
                         androidx.compose.material3.FilledTonalIconButton({ onRemove(p.item) }, Modifier.align(androidx.compose.ui.Alignment.TopEnd).size(28.dp)) {
                             androidx.compose.material3.Text("\u2715", Modifier.semantics { contentDescription = "Remove from this view" }, style = androidx.compose.material3.MaterialTheme.typography.labelSmall)
                         }

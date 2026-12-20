@@ -42,6 +42,12 @@ class AreaWidgetProvider : AppWidgetProvider() {
                 views.setRemoteAdapter(R.id.area_grid, svc)
                 val tpl = Intent(c, LaunchActivity::class.java)
                 views.setPendingIntentTemplate(R.id.area_grid, PendingIntent.getActivity(c, widgetId, tpl, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE))
+                val empty = HomeItems.visible(area).isEmpty()
+                views.setViewVisibility(R.id.area_add, if (empty) android.view.View.VISIBLE else android.view.View.GONE)
+                if (empty) {
+                    val add = Intent(c, com.hereliesaz.smartfolders.AreaActivity::class.java).putExtra(com.hereliesaz.smartfolders.AreaActivity.EXTRA_AREA_ID, area.id).putExtra(com.hereliesaz.smartfolders.AreaActivity.EXTRA_OPEN_DRAWER, true)
+                    views.setOnClickPendingIntent(R.id.area_add, PendingIntent.getActivity(c, -widgetId - 1, add, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE))
+                }
             }
             m.updateAppWidget(widgetId, views)
         }
@@ -75,7 +81,7 @@ class AreaWidgetService : RemoteViewsService() {
                 is FolderItem.App -> { v.setTextViewText(R.id.item_label, label(item.packageName)); icon(item.packageName)?.let { v.setImageViewBitmap(R.id.item_icon, it) }; fill.putExtra(LaunchActivity.EXTRA_PKG, item.packageName) }
                 is FolderItem.Shortcut -> { v.setTextViewText(R.id.item_label, item.label); item.intentUri?.let { fill.putExtra(LaunchActivity.EXTRA_URI, it) } }
                 is FolderItem.Sub -> { v.setTextViewText(R.id.item_label, item.folder.name); fill.putExtra(LaunchActivity.EXTRA_FOLDER, item.folder.id) }
-                is FolderItem.Web, is FolderItem.Widget, FolderItem.AddTile -> {} // not supported on the home face; HomeItems.visible filters them out
+                is FolderItem.Web, is FolderItem.Widget -> {} // not supported on the home face; HomeItems.visible filters them out
             }
             if (!showLabels) v.setViewVisibility(R.id.item_label, android.view.View.GONE)
             v.setOnClickFillInIntent(R.id.item_icon, fill); v.setOnClickFillInIntent(R.id.item_label, fill)

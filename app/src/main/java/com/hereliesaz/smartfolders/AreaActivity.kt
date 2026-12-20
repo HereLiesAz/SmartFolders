@@ -9,12 +9,19 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -37,12 +44,12 @@ class AreaActivity : ComponentActivity() {
         widgetHost = WidgetHost(this)
         adders = ItemAdders(this, widgetHost) { Graph.addAreaItems(this, areaId, listOf(it)); version++ }
         adders.restoreState(savedInstanceState)
-        setContent { MaterialTheme(colorScheme = appColorScheme()) { Surface(Modifier.fillMaxSize()) { AreaScreen() } } }
+        setContent { MaterialTheme(colorScheme = appColorScheme()) { Surface(Modifier.fillMaxSize(), color = Color.Transparent) { AreaScreen() } } }
     }
 
     override fun onSaveInstanceState(out: Bundle) { super.onSaveInstanceState(out); adders.saveState(out) }
 
-    override fun onStart() { super.onStart(); appsVersion++; widgetHost.start() }
+    override fun onStart() { super.onStart(); com.hereliesaz.smartfolders.data.SmartSyncWorker.now(this); appsVersion++; widgetHost.start() }
     override fun onStop() { widgetHost.stop(); super.onStop() }
 
     @OptIn(ExperimentalLayoutApi::class)
@@ -50,12 +57,14 @@ class AreaActivity : ComponentActivity() {
     private fun AreaScreen() {
         var picking by rememberSaveable { mutableStateOf(false) }
         var addingWeb by rememberSaveable { mutableStateOf(false) }
-        var settings by rememberSaveable { mutableStateOf(false) }
+        var settings by rememberSaveable { mutableStateOf(intent.getBooleanExtra(EXTRA_OPEN_SETTINGS, false)) }
         var menu by rememberSaveable { mutableStateOf(false) }
         var removing by remember { mutableStateOf<FolderItem?>(null) }
         var widgetList by rememberSaveable { mutableStateOf(false) }
         var shortcutList by rememberSaveable { mutableStateOf(false) }
         var deleteAsk by rememberSaveable { mutableStateOf(false) }
+        var drawer by rememberSaveable { mutableStateOf(intent.getBooleanExtra(EXTRA_OPEN_DRAWER, false)) }
+        val drag = remember { DragAdd() }
         val v = version
         val area = remember(v) { Graph.snapshot(this).areas.firstOrNull { it.id == areaId } }
         val apps by produceState(emptyList<AppInfo>(), appsVersion) { value = withContext(Dispatchers.IO) { AppRepository(this@AreaActivity).launchable() } }
@@ -63,7 +72,7 @@ class AreaActivity : ComponentActivity() {
 
         if (picking) {
             val current = area.items.filterIsInstance<FolderItem.App>().mapNotNull { a -> apps.firstOrNull { it.packageName == a.packageName } }
-            AppPicker(apps, current, onDone = { pkgs -> picking = false; lifecycleScope.launch { withContext(Dispatchers.IO) { Graph.addAreaItems(this@AreaActivity, areaId, pkgs.map { FolderItem.App(it) }) }; version++ } }, onCancel = { picking = false })
+            Surface(Modifier.fillMaxSize()) { AppPicker(apps, current, onDone = { pkgs -> picking = false; lifecycleScope.launch { withContext(Dispatchers.IO) { Graph.addAreaItems(this@AreaActivity, areaId, pkgs.map { FolderItem.App(it) }) }; version++ } }, onCancel = { picking = false }) }
             return
         }
         if (addingWeb) WebWidgetDialog(onAdd = { Graph.addAreaItems(this, areaId, listOf(it)); com.hereliesaz.smartfolders.web.SnapshotWorker.renderNow(this); version++; addingWeb = false }, onDismiss = { addingWeb = false })
@@ -85,8 +94,6 @@ class AreaActivity : ComponentActivity() {
             dismissButton = { TextButton({ deleteAsk = false }) { Text("Cancel") } },
         )
 
-        val style = FolderTheme.resolve(area.config.style)
-        val hidden = AreaLayout.view(area).hidden
         removing?.let { item ->
             AlertDialog(
                 onDismissRequest = { removing = null }, title = { Text("Remove ${labelFor(item)}?") },
@@ -95,14 +102,20 @@ class AreaActivity : ComponentActivity() {
                 dismissButton = { TextButton({ removing = null }) { Text("Cancel") } },
             )
         }
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val style = FolderTheme.resolve(area.config.style)
+        val hidden = AreaLayout.view(area).hidden
+        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.55f)).clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { if (drawer) drawer = false else finish() }) {
+        Column(Modifier.fillMaxSize()) {
+        StandIn(remember { intent.sourceBounds }, Modifier.weight(1f).fillMaxWidth()) {
+        Surface(Modifier.widthIn(max = 440.dp).padding(16.dp).pointerInput(Unit) { detectTapGestures { } }, shape = RoundedCornerShape(28.dp), tonalElevation = 3.dp) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text(area.name, Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
                 Box {
                     IconButton({ menu = true }) { Text("\u22EE", Modifier.semantics { contentDescription = "More options" }, style = MaterialTheme.typography.titleLarge) }
                     DropdownMenu(menu, { menu = false }) {
                         @Composable fun entry(label: String, run: () -> Unit) = DropdownMenuItem(text = { Text(label) }, onClick = { menu = false; run() })
-                        entry("Add apps") { picking = true }
+                        entry("Add apps") { drawer = true }
                         entry("Add website") { addingWeb = true }
                         entry("Add widget") { widgetList = true }
                         entry("Add shortcut") { shortcutList = true }
@@ -111,7 +124,7 @@ class AreaActivity : ComponentActivity() {
                     }
                 }
             }
-            AreaContent(area, onAdd = { picking = true }, onRemove = { Graph.removeAreaItem(this@AreaActivity, areaId, it.id); version++ }) { item ->
+            AreaContent(area, modifier = drag.target(Modifier, MaterialTheme.colorScheme.primary), onRemove = { Graph.removeAreaItem(this@AreaActivity, areaId, it.id); version++ }, onAdd = { drawer = true }) { item ->
                 when (item) {
                     is FolderItem.App -> AppCell(item.packageName, style, { runCatching { startActivity(it) } }, onLongClick = { removing = item })
                     is FolderItem.Shortcut -> ShortcutCell(item, style, { runCatching { startActivity(it) } }, onLongClick = { removing = item })
@@ -120,10 +133,19 @@ class AreaActivity : ComponentActivity() {
                     is FolderItem.Sub -> SubFolderCell(item.folder.name, style, onLongClick = { removing = item }) {
                         startActivity(Intent(this@AreaActivity, FolderActivity::class.java).putExtra(FolderActivity.EXTRA_FOLDER_ID, item.folder.id))
                     }
-                    FolderItem.AddTile -> Unit
                 }
             }
             if (hidden > 0) Text("$hidden more not shown: enable scrolling or add rows in Settings", style = MaterialTheme.typography.labelMedium)
+        }
+        }
+        }
+        if (drawer) {
+            val held = area.items.filterIsInstance<FolderItem.App>().map { it.packageName }.toSet()
+            AppDrawer(apps.filter { it.packageName !in held }, drag, onAdd = { pkg -> lifecycleScope.launch { withContext(Dispatchers.IO) { Graph.addAreaItems(this@AreaActivity, areaId, listOf(FolderItem.App(pkg))) }; version++ } },
+                onMany = { drawer = false; picking = true }, onClose = { drawer = false }, modifier = Modifier)
+        }
+        }
+        DragOverlay(drag)
         }
     }
 
@@ -135,5 +157,7 @@ class AreaActivity : ComponentActivity() {
         else -> "item"
     }
 
-    companion object { const val EXTRA_AREA_ID = "area_id" }
+    companion object { const val EXTRA_AREA_ID = "area_id"
+        const val EXTRA_OPEN_DRAWER = "open_drawer"
+        const val EXTRA_OPEN_SETTINGS = "open_settings" }
 }
