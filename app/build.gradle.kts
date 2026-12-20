@@ -54,6 +54,7 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.core:core-ktx:1.19.1")
     implementation("org.jsoup:jsoup:1.24.1")
+    implementation("com.kieronquinn.smartspacer:sdk-plugin:1.1.2")
     implementation("androidx.work:work-runtime-ktx:2.12.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     implementation("androidx.compose.ui:ui")

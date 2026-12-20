@@ -27,6 +27,7 @@ object Graph {
             runCatching { store(app).save(next) }
             FolderWidgetProvider.refreshAll(app)
             com.hereliesaz.smartfolders.widget.AreaWidgetProvider.refreshAll(app)
+            com.hereliesaz.smartfolders.smartspacer.FolderTargetProvider.refresh(app)
         }
     }
 

@@ -19,6 +19,7 @@ Adding apps   Floating over the launcher like a launcher folder: scrim, rounded 
 Widget face   An empty folder or area shows a "+" in its bottom corner (opens the drawer). Long-press the widget, then the launcher's "Widget settings": Add apps, Settings, Change folder.
 Smart folders  Folder settings: "Fill automatically with" a kind of app (games, video, ...). New apps of that kind join on their own (checked on open, after launch, and every 6 hours); apps you take out stay out. Additive: nothing is removed.
                Long-press an icon in a folder or area to remove it; other actions are in the top-right menu.
+Smartspacer    Each folder with apps is an At a Glance card (needs Smartspacer, Android 10+): tap opens the folder, the expanded card lists its apps. Display and launch only; cards cannot accept drops.
 Style          Material You defaults matching the launcher; override colors, radius, icon scale, labels.
 Batch ops      Uninstall all contained apps (one system confirmation each), APK backup + reinstall.
 Lawnchair      Detect, open settings. Mirror its real folders into ours, additively: with root, or root-free from a Lawnchair backup file (its launcher.db). The import is unit-tested

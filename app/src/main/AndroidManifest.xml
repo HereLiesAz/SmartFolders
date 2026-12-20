@@ -1,5 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- Smartspacer's SDK declares minSdk 29. Its provider is registered disabled below 29, so nothing of it runs on API 28. -->
+    <uses-sdk tools:overrideLibrary="com.kieronquinn.app.smartspacer.sdk.plugin, com.kieronquinn.app.smartspacer.sdk" />
     <queries>
         <package android:name="app.lawnchair" />
         <package android:name="app.lawnchair.nightly" />
@@ -48,6 +52,18 @@
             android:name=".SettingsActivity"
             android:exported="false" />
         <service android:name=".probe.DropProbeService" android:exported="false" />
+
+        <!-- Folders as At a Glance cards via Smartspacer. Exported, with the permission and action Smartspacer requires. -->
+        <provider
+            android:name=".smartspacer.FolderTargetProvider"
+            android:authorities="${applicationId}.target.folders"
+            android:enabled="@bool/smartspacer_supported"
+            android:exported="true"
+            android:permission="com.kieronquinn.app.smartspacer.permission.ACCESS_SMARTSPACER_TARGETS">
+            <intent-filter>
+                <action android:name="com.kieronquinn.app.smartspacer.TARGET" />
+            </intent-filter>
+        </provider>
 
         <activity
             android:name=".FolderActivity"
