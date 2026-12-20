@@ -8,14 +8,27 @@ object LauncherImport {
     const val TYPE_APP = 0
     const val TYPE_SHORTCUT = 1
     const val TYPE_FOLDER = 2
+    const val TYPE_APPWIDGET = 4
     const val TYPE_DEEP_SHORTCUT = 6
+    const val CONTAINER_DESKTOP = -100L
+    const val CONTAINER_HOTSEAT = -101L
 
-    val COLUMNS = listOf("_id", "title", "itemType", "container", "intent")
-    const val PROJECTION = "_id:title:itemType:container:intent"
+    val COLUMNS = listOf("_id", "title", "itemType", "container", "screen", "cellX", "cellY", "spanX", "spanY", "appWidgetId", "appWidgetProvider", "intent")
+    const val PROJECTION = "_id:title:itemType:container:screen:cellX:cellY:spanX:spanY:appWidgetId:appWidgetProvider:intent"
 
-    data class Row(val id: Long, val title: String, val itemType: Int, val container: Long, val intent: String?)
+    /** One favorites row. The position columns default to a 1x1 cell at the origin for rows read without them. */
+    data class Row(
+        val id: Long, val title: String, val itemType: Int, val container: Long, val intent: String?,
+        val screen: Int = 0, val cellX: Int = 0, val cellY: Int = 0, val spanX: Int = 1, val spanY: Int = 1,
+        val appWidgetId: Int? = null, val appWidgetProvider: String? = null,
+    )
 
-    private val rowPattern = Regex("""^_id=(\d+), title=(.*), itemType=(\d+), container=(-?\d+), intent=(.*)$""", RegexOption.DOT_MATCHES_ALL)
+    private val rowPattern = Regex(
+        """^_id=(\d+), title=(.*), itemType=(\d+), container=(-?\d+), screen=(-?\d+|NULL), cellX=(-?\d+|NULL), cellY=(-?\d+|NULL), spanX=(-?\d+|NULL), spanY=(-?\d+|NULL), appWidgetId=(-?\d+|NULL), appWidgetProvider=([^,]*), intent=(.*)$""",
+        RegexOption.DOT_MATCHES_ALL,
+    )
+    /** The older five-column output, still understood so saved fixtures and older launchers keep parsing. */
+    private val legacyPattern = Regex("""^_id=(\d+), title=(.*), itemType=(\d+), container=(-?\d+), intent=(.*)$""", RegexOption.DOT_MATCHES_ALL)
 
     data class Parsed(val rows: List<Row>, val skipped: Int)
 
@@ -29,7 +42,17 @@ object LauncherImport {
         var skipped = 0
         output.lineSequence().filter { it.trimStart().startsWith("Row:") }.forEach { line ->
             val body = line.substringAfter("Row:").trim().substringAfter(' ', "")
-            val m = rowPattern.matchEntire(body)
+            val full = rowPattern.matchEntire(body)
+            if (full != null) {
+                val g = full.groupValues
+                rows += Row(
+                    g[1].toLong(), if (g[2] == "NULL") "" else g[2], g[3].toInt(), g[4].toLong(), g[12].takeIf { it != "NULL" },
+                    g[5].toIntOrNull() ?: 0, g[6].toIntOrNull() ?: 0, g[7].toIntOrNull() ?: 0, (g[8].toIntOrNull() ?: 1).coerceAtLeast(1), (g[9].toIntOrNull() ?: 1).coerceAtLeast(1),
+                    g[10].toIntOrNull(), g[11].takeIf { it != "NULL" && it.isNotBlank() },
+                )
+                return@forEach
+            }
+            val m = legacyPattern.matchEntire(body)
             if (m == null) { skipped++; return@forEach }
             val (id, title, type, container, intent) = m.destructured
             rows += Row(id.toLong(), if (title == "NULL") "" else title, type.toInt(), container.toLong(), intent.takeIf { it != "NULL" })
@@ -54,7 +77,7 @@ object LauncherImport {
         return rows.filter { it.itemType == TYPE_FOLDER }.sortedBy { it.id }.mapNotNull { f ->
             val pkgs = byFolder[f.id].orEmpty().sortedBy { it.id }.mapNotNull { packageOf(it.intent) }.distinct()
             if (pkgs.isEmpty()) null
-            else Folder(newId(), f.title.ifBlank { "Folder" }, autoName = f.title.isBlank(), items = pkgs.map { FolderItem.App(it) }, launcherId = "lawnchair:${f.id}")
+            else Folder(newId(), f.title.ifBlank { "Folder" }, autoName = f.title.isBlank(), items = pkgs.map { FolderItem.App(it) }, launcherId = "lawnchair:${f.id}", placement = LauncherLayout.placementOf(f))
         }
     }
 
@@ -90,7 +113,7 @@ object LauncherImport {
             if (at < 0) { out += imp; nf++; continue }
             val have = out[at].items.filterIsInstance<FolderItem.App>().map { it.packageName }.toSet()
             val add = impPkgs.filter { it !in have }
-            out[at] = out[at].copy(items = out[at].items + add.map { FolderItem.App(it) }, launcherId = out[at].launcherId ?: imp.launcherId)
+            out[at] = out[at].copy(items = out[at].items + add.map { FolderItem.App(it) }, launcherId = out[at].launcherId ?: imp.launcherId, placement = imp.placement ?: out[at].placement)
             na += add.size
         }
         return Merged(out, nf, na)

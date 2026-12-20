@@ -51,6 +51,15 @@ data class FolderConfig(
     init { require(rows in 1..12 && columns in 1..12) { "rows/columns must be 1..12" } }
 }
 
+/**
+ * Where something sits on the launcher, as the launcher's own database records it. [container] is -100 for a home
+ * screen and -101 for the dock; [screen] is the page (or dock slot); cells count from the top left.
+ */
+data class Placement(val container: Long, val screen: Int, val cellX: Int, val cellY: Int, val spanX: Int = 1, val spanY: Int = 1) {
+    val inDock get() = container == -101L
+    val onScreen get() = container == -100L
+}
+
 /** "Keep this folder stocked": every launchable app of [category] joins it, except those the user took out. */
 data class SmartRule(val category: AppCategory, val excluded: Set<String> = emptySet()) {
     init { require(category != AppCategory.OTHER) { "OTHER would swallow every uncategorised app" } }
@@ -67,4 +76,6 @@ data class Folder(
     val smart: SmartRule? = null,
     /** Which launcher folder this mirrors (e.g. "lawnchair:42"); null for folders made here. Lets a sync find its folder even if both are unnamed. */
     val launcherId: String? = null,
+    /** Where this folder (or the widget showing it) sits on the launcher; null until synced. */
+    val placement: Placement? = null,
 )

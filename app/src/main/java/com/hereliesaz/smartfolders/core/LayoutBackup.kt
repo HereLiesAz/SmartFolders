@@ -28,17 +28,20 @@ object LayoutBackup {
 
     private fun area(a: Area): JSONObject = JSONObject().put("id", a.id).put("name", a.name)
         .put("rows", a.config.rows).put("columns", a.config.columns).put("scrollable", a.config.scrollable)
-        .put("style", style(a.config.style)).put("items", JSONArray(a.items.map(::item))).put("ts", a.updatedAt)
+        .put("style", style(a.config.style)).put("items", JSONArray(a.items.map(::item))).put("ts", a.updatedAt).put("placement", placement(a.placement))
 
     private fun area(o: JSONObject) = Area(o.getString("id"), o.getString("name"),
         o.getJSONArray("items").objects().mapNotNull(::item),
         AreaConfig(o.getInt("rows"), o.getInt("columns"), o.getBoolean("scrollable"), style(o.getJSONObject("style"))),
-        o.optLong("ts", 0))
+        o.optLong("ts", 0), runCatching { placement(o.optJSONObject("placement")) }.getOrNull())
+
+    private fun placement(p: Placement?): Any = p?.let { JSONObject().put("c", it.container).put("s", it.screen).put("x", it.cellX).put("y", it.cellY).put("w", it.spanX).put("h", it.spanY) } ?: JSONObject.NULL
+    private fun placement(o: JSONObject?): Placement? = o?.let { Placement(it.getLong("c"), it.getInt("s"), it.getInt("x"), it.getInt("y"), it.optInt("w", 1), it.optInt("h", 1)) }
 
     private fun folder(f: Folder): JSONObject = JSONObject()
         .put("id", f.id).put("name", f.name).put("autoName", f.autoName)
         .put("config", config(f.config)).put("items", JSONArray(f.items.map(::item))).put("ts", f.updatedAt)
-        .put("launcherId", f.launcherId ?: JSONObject.NULL)
+        .put("launcherId", f.launcherId ?: JSONObject.NULL).put("placement", placement(f.placement))
         .put("smart", f.smart?.let { JSONObject().put("category", it.category.name).put("excluded", JSONArray(it.excluded.sorted())) } ?: JSONObject.NULL)
 
     private fun config(c: FolderConfig) = JSONObject().put("rows", c.rows).put("columns", c.columns)
@@ -72,6 +75,7 @@ object LayoutBackup {
         config = config(o.getJSONObject("config")), items = o.getJSONArray("items").objects().mapNotNull(::item),
         updatedAt = o.optLong("ts", 0),
         launcherId = if (o.isNull("launcherId")) null else o.optString("launcherId").ifEmpty { null },
+        placement = runCatching { placement(o.optJSONObject("placement")) }.getOrNull(),
         smart = o.optJSONObject("smart")?.let { sm ->
             // An unknown or OTHER category (hand-edited, or from a newer build) drops the rule, never the folder.
             runCatching { AppCategory.valueOf(sm.getString("category")) }.getOrNull()?.takeIf { it != AppCategory.OTHER }
