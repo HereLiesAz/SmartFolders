@@ -18,6 +18,8 @@ data class Area(
     val config: AreaConfig = AreaConfig(),
     /** Epoch millis of the last change; 0 for layouts saved before this was recorded. */
     val updatedAt: Long = 0,
+    /** Where this area's widget sits on the launcher; null until synced. */
+    val placement: Placement? = null,
 )
 
 /** What an area shows. Non-scrollable areas clip to the grid and report the overflow. */
