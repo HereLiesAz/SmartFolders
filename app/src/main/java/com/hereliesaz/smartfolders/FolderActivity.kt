@@ -77,7 +77,7 @@ class FolderActivity : ComponentActivity() {
         }
     }
 
-    override fun onStart() { super.onStart(); appsVersion++; widgetHost.start() }
+    override fun onStart() { super.onStart(); com.hereliesaz.smartfolders.data.SmartSyncWorker.now(this); appsVersion++; widgetHost.start() }
     override fun onStop() { widgetHost.stop(); super.onStop() }
 
     // ---- uninstall ----

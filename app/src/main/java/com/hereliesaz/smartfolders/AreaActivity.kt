@@ -47,7 +47,7 @@ class AreaActivity : ComponentActivity() {
 
     override fun onSaveInstanceState(out: Bundle) { super.onSaveInstanceState(out); adders.saveState(out) }
 
-    override fun onStart() { super.onStart(); appsVersion++; widgetHost.start() }
+    override fun onStart() { super.onStart(); com.hereliesaz.smartfolders.data.SmartSyncWorker.now(this); appsVersion++; widgetHost.start() }
     override fun onStop() { widgetHost.stop(); super.onStop() }
 
     @OptIn(ExperimentalLayoutApi::class)

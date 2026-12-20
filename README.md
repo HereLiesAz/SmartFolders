@@ -17,6 +17,7 @@ Nesting        Folders in folders (max depth 4), cycle-safe.
 Contents       Apps, legacy shortcuts, hosted app widgets, websites/PWAs (whole or chosen elements).
 Adding apps   Floating over the launcher like a launcher folder: scrim, rounded card, and a launcher-drawer-style sheet (search, 4 columns). Long-press and drag an icon into the card, or tap it. "Select many" opens the icon-grid picker. Real launcher folders sync in from Lawnchair (below).
 Widget face   An empty folder or area shows a "+" in its bottom corner (opens the drawer). Long-press the widget, then the launcher's "Widget settings": Add apps, Settings, Change folder.
+Smart folders  Folder settings: "Fill automatically with" a kind of app (games, video, ...). New apps of that kind join on their own (checked on open, after launch, and every 6 hours); apps you take out stay out. Additive: nothing is removed.
 Style          Material You defaults matching the launcher; override colors, radius, icon scale, labels.
 Batch ops      Uninstall all contained apps (one system confirmation each), APK backup + reinstall.
 Lawnchair      Detect, open settings. Mirror its real folders into ours, additively: with root, or root-free from a Lawnchair backup file (its launcher.db). The import is unit-tested

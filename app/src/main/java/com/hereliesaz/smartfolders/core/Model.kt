@@ -50,6 +50,11 @@ data class FolderConfig(
     init { require(rows in 1..12 && columns in 1..12) { "rows/columns must be 1..12" } }
 }
 
+/** "Keep this folder stocked": every launchable app of [category] joins it, except those the user took out. */
+data class SmartRule(val category: AppCategory, val excluded: Set<String> = emptySet()) {
+    init { require(category != AppCategory.OTHER) { "OTHER would swallow every uncategorised app" } }
+}
+
 data class Folder(
     val id: String,
     val name: String,
@@ -58,4 +63,5 @@ data class Folder(
     val config: FolderConfig = FolderConfig(),
     /** Epoch millis of the last change; 0 for layouts saved before this was recorded. */
     val updatedAt: Long = 0,
+    val smart: SmartRule? = null,
 )
